@@ -1,2 +1,2 @@
+# External research adapters are included in the main requirements.
 -r requirements.txt
-yfinance>=0.2.54,<2
