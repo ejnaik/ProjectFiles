@@ -1,13 +1,39 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinIntel AI · Research chat</title><link rel="stylesheet" href="/static/chat.css"></head>
-<body><header><a class="brand" href="/chat"><span class="logo">FI</span><span>FinIntel<span class="mint"> AI</span><small>Financial intelligence workbench</small></span></a><nav><a href="/">Analytics dashboard</a><span class="connection" id="connection">Connecting</span></nav></header>
-<main><aside><div class="panel">
-<label for="asset">Research dataset</label><select id="asset"></select>
-<label for="cutoff">As-of (UTC, optional)</label><input type="datetime-local" id="cutoff">
-<p class="subtle" id="scope">Choose a dataset to begin.</p>
-<button class="secondary full" id="reset">＋ New conversation</button></div>
-<div class="panel"><div class="panel-head"><h2>Financial topic classifier</h2><span class="pill" id="nlp-status">Loading</span></div><div class="metric" id="f1">—</div><p class="subtle">Weighted F1 · held-out topics</p><p class="subtle" id="nlp-metrics"></p><label for="headline">Analyze a headline</label><textarea id="headline" rows="4" maxlength="3000" placeholder="Paste a financial headline or short excerpt"></textarea><button class="secondary full" id="classify">Classify text</button><div id="class-result" hidden class="classification"></div></div>
-<div class="panel note"><h2>Research scope</h2><p>Historical and synthetic datasets are labeled separately. The assistant cannot provide current market quotes from these local records.</p><p>Sentiment uses a disclosed heuristic unless a separate supervised sentiment model is supplied.</p></div></aside>
-<section class="chat-shell"><div class="chat-title"><div><h1>Research assistant</h1><p id="chat-mode">LangChain · Evidence-grounded market intelligence</p></div><span id="tool-state" aria-live="polite" class="pill">Ready</span></div>
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinIntel AI · Financial research</title><link rel="stylesheet" href="/static/chat.css"></head>
+<body>
+<header><a class="brand" href="/chat"><span class="logo">FI</span><span>FinIntel<span class="mint"> AI</span><small>Multi-source financial intelligence</small></span></a><nav><a href="/">Forecasting dashboard</a><span class="connection" id="connection">Connecting</span></nav></header>
+<main>
+<aside>
+<div class="panel">
+  <div class="panel-head"><h2>Research scope</h2><span class="pill">v4.0</span></div>
+  <label for="mode">Research mode</label><select id="mode"><option value="multi">Multi-source intelligence</option><option value="dataset">Historical dataset analysis</option></select>
+  <label for="asset">Local forecast dataset</label><select id="asset"></select>
+  <label for="cutoff">As-of (UTC, optional)</label><input type="datetime-local" id="cutoff">
+  <p class="subtle" id="scope">Choose a dataset to begin.</p>
+  <div id="external-settings"><label class="check"><input id="external" type="checkbox" checked> Enable external data connectors</label><div id="providers" class="providers"></div></div>
+  <button class="secondary full" id="reset">＋ New conversation</button>
+</div>
+<div class="panel upload-panel">
+  <div class="panel-head"><h2>Research files</h2><span class="pill" id="file-count">0 files</span></div>
+  <label class="drop-zone" for="upload"><span class="upload-symbol">↥</span><strong>Choose or drop files</strong><span>PDF, Excel (.xlsx/.xls), CSV</span><small>15 MB per file · 12 files maximum</small><input id="upload" type="file" accept=".pdf,.csv,.xlsx,.xls" multiple></label>
+  <a class="sample-link subtle" href="/static/sample_financial_panel.csv" download>Download a simulated panel to try</a><p id="upload-status" class="subtle" role="status"></p><div id="file-list" class="file-list"></div>
+  <label class="check"><input id="allow-upload" type="checkbox"> Use selected files in AI responses</label>
+  <p class="subtle">Only checked uploads enter the research scope. With AI enabled, selected excerpts, table data and your question may be sent to OpenAI. Files stay on this server; no upload bytes are sent directly to providers.</p>
+  <details id="table-tools" hidden><summary>Analyze a table locally</summary>
+    <label for="table-id">Worksheet / CSV table</label><select id="table-id"></select>
+    <label for="operation">Statistic</label><select id="operation"><option value="profile">Profile & preview</option><option>sum</option><option>mean</option><option>median</option><option>min</option><option>max</option><option>count</option><option>correlation</option><option>regression</option><option>preview</option></select>
+    <div id="column-controls" hidden><label for="column">Column</label><select id="column"></select><label for="group-by">Group by (optional)</label><select id="group-by"></select><label for="other">Second column (correlation / regression predictor)</label><select id="other"></select></div>
+    <button id="run-table" class="secondary full">Run calculation</button><pre id="table-result" hidden></pre>
+  </details>
+</div>
+<div class="panel">
+  <div class="panel-head"><h2>Financial topic classifier</h2><span class="pill" id="nlp-status">Loading</span></div>
+  <div class="metric" id="f1">—</div><p class="subtle">Weighted F1 · held-out topics</p><p class="subtle" id="nlp-metrics"></p>
+  <label for="headline">Analyze a headline</label><textarea id="headline" rows="3" maxlength="3000" placeholder="Paste a financial headline"></textarea><button class="secondary full" id="classify">Classify text</button><div id="class-result" hidden class="classification"></div>
+</div>
+</aside>
+<section class="chat-shell"><div class="chat-title"><div><h1>Research assistant</h1><p id="chat-mode">LangChain · multi-source research</p></div><div class="chat-title-actions"><button class="secondary compact" id="export" disabled>Export brief</button><span id="tool-state" aria-live="polite" class="pill">Ready</span></div></div>
 <div id="messages" class="messages" role="log" aria-live="polite">
-<div class="welcome" id="welcome"><span class="welcome-icon">FI</span><h2>What would you like to investigate?</h2><p>Ask about return forecasts, model performance, market risk, or evidence within the selected dataset. Continue with follow-up questions.</p><div class="suggestions"><button data-prompt="Explain the selected model and its next-session forecast.">Explain the forecast</button><button data-prompt="Compare the model with its simple baseline on the held-out fold.">Compare models</button><button data-prompt="Which observable risks and uncertainty indicators are available?">Assess market risk</button><button data-prompt="What financial news evidence is available and how reliable is it?">Investigate evidence</button></div></div>
-</div><div class="composer"><form id="chat-form"><textarea id="message" rows="2" maxlength="3000" placeholder="Ask a financial research question…" aria-label="Research question" required></textarea><div class="composer-actions"><span id="memory">Conversation context: 0 messages</span><button type="button" class="secondary" id="stop" hidden>Stop</button><button type="submit" id="send">Send ↑</button></div></form><p class="subtle center">Historical research only. No trade execution or current-market guarantees. AI answers require verification.</p></div></section></main><script src="/static/chat.js"></script></body></html>
+  <div class="welcome" id="welcome"><span class="welcome-icon">FI</span><h2>Research with evidence.</h2><p id="welcome-copy">Ask about listed companies, financial ratios, macroeconomics, uploaded reports or market-model performance.</p><div class="suggestions" id="suggestions"></div></div>
+</div><div class="composer"><form id="chat-form"><textarea id="message" rows="2" maxlength="3000" placeholder="Ask a financial research question…" aria-label="Research question" required></textarea><div class="composer-actions"><span id="memory">Conversation context: 0 messages</span><button type="button" class="secondary" id="stop" hidden>Stop</button><button type="submit" id="send">Send ↑</button></div></form><p class="subtle center">Research only · external data can be delayed or revised · no trade execution.</p></div>
+</section></main><script src="/static/chat.js"></script></body></html>
