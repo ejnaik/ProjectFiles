@@ -1,5 +1,5 @@
-# FinIntel AI v3.0
-**Financial Intelligence & Risk Monitoring Agent** — LangChain-only upgrade to the original StockMarketPredictor.
+# FinIntel AI v4.0 — Multi-Source Financial Research & Intelligence Agent
+**Multi-source financial research workbench** — LangChain-only upgrade to the original StockMarketPredictor.
 
 FinIntel combines a trained financial topic classifier, next-session research forecasts, risk monitoring, chronological validation, persistent Chroma retrieval, and a conversational financial research assistant. The chatbot uses **LangChain's tool-calling and streaming APIs**, never LangGraph. It runs locally without a key using deterministic analytical answers; with a valid new OpenAI key it streams conversational LLM responses.
 
@@ -31,7 +31,49 @@ Open:
 - **http://127.0.0.1:8000/** — quantitative dashboard
 - **http://127.0.0.1:8000/docs** — interactive API
 
-The launcher initializes the included historical and synthetic datasets on first run. The trained topic classifier is included as an artifact, so no model training or external dataset download is necessary to start. Dependencies are pinned to the tested direct versions for compatibility with the serialized scikit-learn model.
+The launcher initializes missing historical and synthetic datasets on first run. The trained topic classifier is included as an artifact, so no model training or external dataset download is necessary to start. Dependencies are pinned to the tested direct versions for compatibility with the serialized scikit-learn model.
+
+## New in v4: research workspace
+
+Open `/chat`. Select **Multi-source intelligence** (the default) for external data and uploaded materials; select **Historical dataset analysis** for the original isolated backtest and risk workflow. The existing dashboard, validated topic model, Chroma retrieval, and XGBoost/baseline evaluation remain available.
+
+| Source/tool | Capability | Setup |
+|---|---|---|
+| Yahoo Finance via yfinance | Retrospective adjusted daily prices, period returns, volatility, max drawdown; includes tickers such as RELIANCE.NS | No key; provider/network access required |
+| SEC EDGAR | Annual USD US-GAAP company facts, filing metadata and links, profitability/leverage ratios and peer comparisons | `SEC_USER_AGENT` (descriptive app name and real contact email); no API key |
+| FRED / ALFRED | Rates, CPI, unemployment, Treasury yields and GDP by requested vintage | `FRED_API_KEY` |
+| NewsAPI | Recent article metadata and source links (not article bodies) | `NEWSAPI_KEY`; plan coverage and delay apply |
+| PDF | Extracted text, local TF-IDF relevance and page citations | Upload text-based PDF |
+| Excel / CSV | Workbook sheets, schema, null counts, descriptive stats, grouped aggregates, correlation and exploratory regressions | Upload XLSX, XLS or CSV |
+
+Configure external keys as GitHub Codespaces secrets for this repository, or local environment variables. `SEC_USER_AGENT=FinIntel research (your real contact email)` is a template, not a real contact. See the [SEC API documentation](https://www.sec.gov/search-filings/edgar-application-programming-interfaces), [FRED observations API](https://fred.stlouisfed.org/docs/api/fred/series_observations.html), [NewsAPI documentation](https://newsapi.org/docs/endpoints/everything) and [yfinance documentation](https://ranaroussi.github.io/yfinance/reference/api/yfinance.download.html). A configured connector is not a guarantee that a provider will respond. Market data is daily retrospective history, not a live trade feed.
+
+### PDF, Excel and CSV workflow
+1. In the **Research files** panel, upload files individually or drop multiple files. Up to 12 files/workspace, 15 MB/file; PDF at most 250 pages and 1M extracted characters; workbook at most 12 sheets, 20,000 data rows/sheet, 80 columns, 400,000 cells total.
+2. Select the files to research. PDF text is indexed locally; worksheet names and column names are preserved. First rows are interpreted as headers. XLSX formulas are not executed; cached values only. Scanned/image-only or encrypted PDFs must be converted to text first (no OCR).
+3. Without enabling AI file access, selected files are summarized locally and calculations can be run through **Analyze a table locally**. To allow OpenAI to receive selected excerpts, table profiles, or computed results, explicitly check **Use selected files in AI responses**. Raw upload files are not sent to external market providers. Standard chat questions and recent history are sent to OpenAI when the LLM is enabled.
+4. Ask "What are the main risks described in this PDF? Cite the page.", "Sum revenue by region in the uploaded workbook.", or "Regress profitability on leverage and interest rates using the selected CSV." Use exact column names when possible.
+5. Expand the source cards and export the final response as Markdown. The exported brief may contain sensitive user information.
+6. Remove files when done. Parsed data persists in local SQLite under `data/research_private/` (ignored by Git and Docker); an unguessable workspace token scopes files to that browser tab/session. This is **not multi-tenant authentication**, encryption at rest, malware scanning, or a retention policy. Keep the Codespaces port private and don't expose this server publicly. Browser session loss may leave inaccessible local parsed data requiring administrative cleanup.
+
+### Demonstration: leverage × interest-rate regimes
+Download the **simulated panel** in the chat sidebar or `web/sample_financial_panel.csv` (32 synthetic observations, fictional issuers). Upload it, select it, consent to AI use and ask:
+> Run an exploratory regime regression with roa as outcome, leverage as the predictor, policy_rate_pct as the rate variable, 3 as the threshold, and issuer fixed effects. Interpret the interaction coefficient, sample and limitations.
+
+For a real-company study, configure SEC and FRED then ask:
+> Estimate the association between liabilities/assets and ROA across rate regimes using AAPL, MSFT, GOOGL and META over eight years; use a 3% Fed funds threshold. Report sample selection, coefficients, robust errors and caveats.
+
+The tool joins annual issuer financial records by fiscal period with monthly FEDFUNDS from a cutoff vintage, uses liabilities/assets and net income/ending assets, and fits an exploratory OLS interaction with issuer fixed effects and HC3 standard errors. It is not a causal study, lacks firm-clustered inference and does not represent all listed companies. SEC facts are USD US-GAAP and annual only, so use uploaded statements for unsupported issuers/markets, missing obligations or different definitions. Source cutoffs have day precision, not exact intraday release timestamps. Yahoo data may have subsequent corporate-action adjustments and is never mixed into original point-in-time forecasting. The new uploads feature does not retrain the existing forecaster.
+
+### Research API
+- `POST /research/workspaces`: create an opaque workspace token.
+- `GET /research/providers`: provider configuration (no secret values).
+- `POST /research/files`: multipart field `file`, header `X-Research-Workspace`.
+- `GET /research/files`, `DELETE /research/files/{id}`: scoped file metadata/removal.
+- `POST /research/table`: bounded numerical operations using table ID, selected upload IDs, operation and column names.
+- `POST /chat/stream`: set `research_mode="multi"`, optionally `workspace_token`, `upload_ids`, `allow_upload_llm`, `external_enabled`. Existing requests default to v3 dataset mode for compatibility.
+
+The agent uses LangChain tool calling (no LangGraph), a maximum of 12 tool calls per turn, read-only provider adapters and whitelisted structured operations. It does not execute model-generated SQL or Python. PDF/Excel/CSV file content is untrusted evidence; source-ID validation is not a guarantee of factual correctness. External connectors depend on provider terms/service, network and secrets. Verify provider outputs before use.
 
 ## Configure the AI chatbot safely
 
@@ -44,7 +86,7 @@ FININTEL_BRIEF_LLM=0
 ```
 Do not use an exposed key, store it in the HTML, or commit it to GitHub. Revoke any key that was pasted into chat or source control. .env is ignored by Git and Docker. Setting FININTEL_LLM=0 explicitly disables remote calls. By default the dashboard stays deterministic to avoid unsolicited API costs; the chat route uses the key when configured. The server never returns the API key to the browser. Remote calls may send the user's question, recent conversation and eligible evidence to the provider; only supply data you may share. The app has no authentication and is intended for localhost. Add authentication, quotas, secrets management and access control before public deployment.
 
-## What the chat assistant can do
+## Original dataset research mode: capabilities
 - Explain selected forecast, model selection, uncertainty and observable risks.
 - Compare XGBoost with zero-return benchmark and news ablation where available.
 - Retrieve point-in-time financial documents with source identifiers.
@@ -53,7 +95,7 @@ Do not use an exposed key, store it in the HTML, or commit it to GitHub. Revoke 
 - Use bounded, read-only LangChain tools for forecast, risk, validation, evidence, headline classification and topic-model metrics.
 - Stream status and model draft through the NDJSON endpoint. If a remote call fails or citation IDs are invalid, the final answer becomes a clearly identified deterministic brief. Source-ID validation does not guarantee factual entailment.
 
-Chat supports both historical AAPL and the synthetic DEMO asset; neither is a live stock feed. The chatbot is real-time conversational software, **not a real-time market data terminal**. For current data, import authorized dated market and news files or use the optional retrospective price connector.
+Dataset mode supports both historical AAPL and the synthetic DEMO asset; neither is a live stock feed. The chatbot is real-time conversational software, **not a real-time market data terminal**. For current data, import authorized dated market and news files or use the optional retrospective price connector.
 
 ### Example walkthrough
 1. Select AAPL historical and ask "Compare XGBoost and the baseline on the held-out fold." The selected simple benchmark may outperform ML.
@@ -125,8 +167,8 @@ Streaming events: status, delta (remote model draft, when enabled), final (verif
 
 ## Docker / AWS readiness
 ```bash
-docker build -t finintel-ai:3.0 .
-docker run --rm --env-file .env -p 127.0.0.1:8000:8000 finintel-ai:3.0
+docker build -t finintel-ai:4.0 .
+docker run --rm --env-file .env -p 127.0.0.1:8000:8000 finintel-ai:4.0
 ```
 The Dockerfile is prepared with non-root execution, DB initialization and a healthcheck. Persistent SQL and Chroma volumes, authenticated reverse proxy/HTTPS, secret manager, resource quotas and monitoring are needed for production. Container build, remote API calls and actual cloud deployment were not executed during this upgrade.
 
@@ -136,7 +178,9 @@ python build_demo.py
 python -m unittest discover -s tests -v
 python evaluate.py
 ```
-Seventeen tests passed in the development environment, including classifier prediction, model score file, offline chat, simulated streaming and real tool execution via a mocked language-model client, citation rejection, chat input validation, time leakage, dataset isolation and API/chart consistency. No live OpenAI call was made with the exposed user key. JavaScript syntax checked; full visual browser testing could not be performed in the executor.
+For v3, seventeen tests passed in the development environment, including classifier prediction, model score file, offline chat, simulated streaming and real tool execution via a mocked language-model client, citation rejection, chat input validation, time leakage, dataset isolation and API/chart consistency. No live OpenAI call was made with the exposed user key. JavaScript syntax checked; full visual browser testing could not be performed in the executor.
+
+For v4, `python -m unittest discover -s tests -p "test_research.py" -v` validates local CSV/Excel/PDF parsing, scoped storage, numeric operations, illustrative regression and mocked provider responses. The additional `test_research_api.py` covers HTTP uploads and LangChain tool orchestration with a mocked LLM. Test sources are synthetic or mocks, not proof of a live provider connection. Actual connector availability must be verified with the configured credentials in your deployment.
 
 ## Repository layout
 This upgrade is confined to the StockMarketPredictor directory. The original project remains available through Git history. All generated runtime artifacts and credentials should stay local.
