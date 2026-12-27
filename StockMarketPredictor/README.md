@@ -33,9 +33,11 @@ Open:
 
 The launcher initializes missing historical and synthetic datasets on first run. The trained topic classifier is included as an artifact, so no model training or external dataset download is necessary to start. Dependencies are pinned to the tested direct versions for compatibility with the serialized scikit-learn model.
 
-## New in v4: research workspace
+## Research workspace (v4)
 
-Open `/chat`. Select **Multi-source intelligence** (the default) for external data and uploaded materials; select **Historical dataset analysis** for the original isolated backtest and risk workflow. The existing dashboard, validated topic model, Chroma retrieval, and XGBoost/baseline evaluation remain available.
+The chat page has a focused two-column layout: sentiment and trained topic classification on the left (20% on desktop), and the research assistant on the right. On narrow screens the panels stack. Click **+** in the composer to attach documents, **Files** to manage selected files and local calculations, and **Settings** for research scope and provider status. The forecast dashboard remains a separate page.
+
+Open `/chat`. In **Settings**, select **Multi-source intelligence** (the default) for external data and uploaded materials; select **Historical dataset analysis** for the original isolated backtest and risk workflow. The existing dashboard, validated topic model, Chroma retrieval, and XGBoost/baseline evaluation remain available.
 
 | Source/tool | Capability | Setup |
 |---|---|---|
@@ -49,8 +51,8 @@ Open `/chat`. Select **Multi-source intelligence** (the default) for external da
 Configure external keys as GitHub Codespaces secrets for this repository, or local environment variables. `SEC_USER_AGENT=FinIntel research (your real contact email)` is a template, not a real contact. See the [SEC API documentation](https://www.sec.gov/search-filings/edgar-application-programming-interfaces), [FRED observations API](https://fred.stlouisfed.org/docs/api/fred/series_observations.html), [NewsAPI documentation](https://newsapi.org/docs/endpoints/everything) and [yfinance documentation](https://ranaroussi.github.io/yfinance/reference/api/yfinance.download.html). A configured connector is not a guarantee that a provider will respond. Market data is daily retrospective history, not a live trade feed.
 
 ### PDF, Excel and CSV workflow
-1. In the **Research files** panel, upload files individually or drop multiple files. Up to 12 files/workspace, 15 MB/file; PDF at most 250 pages and 1M extracted characters; workbook at most 12 sheets, 20,000 data rows/sheet, 80 columns, 400,000 cells total.
-2. Select the files to research. PDF text is indexed locally; worksheet names and column names are preserved. First rows are interpreted as headers. XLSX formulas are not executed; cached values only. Scanned/image-only or encrypted PDFs must be converted to text first (no OCR).
+1. Click **+** in the composer, choose one or more files, or drop files onto the composer. Up to 12 files/workspace, 15 MB/file; PDF at most 250 pages and 1M extracted characters; workbook at most 12 sheets, 20,000 data rows/sheet, 80 columns, 400,000 cells total.
+2. Uploaded files appear as removable chips in the composer. Use **Files** to select previously uploaded files, detach them from the current scope, or delete the server copy. PDF text is indexed locally; worksheet names and column names are preserved. First rows are interpreted as headers. XLSX formulas are not executed; cached values only. Scanned/image-only or encrypted PDFs must be converted to text first (no OCR).
 3. Without enabling AI file access, selected files are summarized locally and calculations can be run through **Analyze a table locally**. To allow OpenAI to receive selected excerpts, table profiles, or computed results, explicitly check **Use selected files in AI responses**. Raw upload files are not sent to external market providers. Standard chat questions and recent history are sent to OpenAI when the LLM is enabled.
 4. Ask "What are the main risks described in this PDF? Cite the page.", "Sum revenue by region in the uploaded workbook.", or "Regress profitability on leverage and interest rates using the selected CSV." Use exact column names when possible.
 5. Expand the source cards and export the final response as Markdown. The exported brief may contain sensitive user information.
