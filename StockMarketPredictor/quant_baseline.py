@@ -1,267 +1,79 @@
-"""
-Phase 3: The Quantitative Baseline (XGBoost)
-==============================================
-Stock Market Predictor & Financial Intelligence Agent
-
-Downloads recent daily OHLCV data for a ticker, engineers a small set of
-technical features, and trains a lightweight `XGBRegressor` to produce a
-next-day closing-price forecast. This is the "numerical forecast" half
-of the agent - Phase 4's LangGraph orchestrator combines this output
-with the unstructured sentiment retrieved from Phase 2's vector store.
-"""
-
-from __future__ import annotations
-
-import logging
-from typing import Optional
-
-import numpy as np
-import pandas as pd
-import yfinance as yf
+"""Point-in-time features, chronological evaluation and a calibrated return forecast."""
+import numpy as np,pandas as pd
 from xgboost import XGBRegressor
-
-logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.INFO)
-
-# --------------------------------------------------------------------------- #
-# Configuration
-# --------------------------------------------------------------------------- #
-
-LOOKBACK_PERIOD = "6mo"
-FEATURE_COLUMNS = ["Close", "MA_7", "MA_14", "Volatility"]
-TARGET_COLUMN = "Next_Close"
-
-# Rolling windows need at least this many trading days of history before
-# the first non-NaN feature row exists (14-day window is the binding
-# constraint here). 6 months of daily data comfortably clears this.
-MIN_ROWS_REQUIRED = 30
-
-XGB_PARAMS = dict(
-    n_estimators=100,
-    max_depth=3,
-    learning_rate=0.1,
-    objective="reg:squarederror",
-    random_state=42,
-)
-
-
-# --------------------------------------------------------------------------- #
-# Data ingestion + feature engineering
-# --------------------------------------------------------------------------- #
-
-
-def _flatten_yfinance_columns(df: pd.DataFrame) -> pd.DataFrame:
-    """Recent yfinance versions can return MultiIndex columns (e.g. when
-    the ticker level is included) even for a single-ticker download.
-    Normalize to flat, single-level columns so downstream code can rely
-    on `df["Close"]` unconditionally.
-    """
-    if isinstance(df.columns, pd.MultiIndex):
-        df = df.copy()
-        df.columns = df.columns.get_level_values(0)
-    return df
-
-
-def prepare_stock_data(ticker: str) -> pd.DataFrame:
-    """Download 6 months of daily OHLCV data and engineer features.
-
-    Features
-    --------
-    - Close            : daily closing price
-    - MA_7              : 7-day simple moving average of Close
-    - MA_14             : 14-day simple moving average of Close
-    - Volatility        : 14-day rolling std. dev. of daily returns
-    - Next_Close (target): Close shifted so that each row's target is the
-                            *following* trading day's close
-                            (`Close.shift(-1)`)
-
-    Rows with NaNs introduced by the rolling windows (the first ~13 rows)
-    are dropped. The final row's Next_Close is deliberately LEFT as NaN
-    and retained rather than dropped: that row is today's (the most
-    recent trading day in this download), and its "next close" hasn't
-    happened yet. Keeping it is what lets `predict_stock_baseline` use
-    today's real features to forecast tomorrow's genuinely unknown close,
-    instead of only ever being able to "predict" a day already present
-    in the historical data.
-
-    Parameters
-    ----------
-    ticker : str
-        Ticker symbol, e.g. "AAPL".
-
-    Returns
-    -------
-    pd.DataFrame
-        Cleaned dataframe indexed by date with columns
-        [Close, MA_7, MA_14, Volatility, Next_Close]. Every row has a
-        valid Next_Close except the last, which is NaN by design (the
-        row reserved for live inference).
-
-    Raises
-    ------
-    ValueError
-        If yfinance returns no data for the ticker, or too little history
-        survives the rolling-window/dropna steps to train on.
-    """
-    logger.info("Downloading %s daily data (last %s)...", ticker, LOOKBACK_PERIOD)
-    raw = yf.download(
-        ticker,
-        period=LOOKBACK_PERIOD,
-        interval="1d",
-        auto_adjust=True,
-        progress=False,
-    )
-
-    if raw is None or raw.empty:
-        raise ValueError(
-            f"yfinance returned no data for ticker '{ticker}'. "
-            "Check the symbol and your network connection."
-        )
-
-    raw = _flatten_yfinance_columns(raw)
-
-    df = raw[["Close"]].copy()
-
-    # -- Technical features -------------------------------------------------
-    df["MA_7"] = df["Close"].rolling(window=7).mean()
-    df["MA_14"] = df["Close"].rolling(window=14).mean()
-
-    daily_returns = df["Close"].pct_change()
-    df["Volatility"] = daily_returns.rolling(window=14).std()
-
-    # -- Target: next trading day's close -----------------------------------
-    df[TARGET_COLUMN] = df["Close"].shift(-1)
-
-    df = df.dropna(subset=FEATURE_COLUMNS)  # keep the final NaN-target row on purpose
-
-    if len(df) < MIN_ROWS_REQUIRED:
-        raise ValueError(
-            f"Only {len(df)} usable rows remain for '{ticker}' after feature "
-            f"engineering (need >= {MIN_ROWS_REQUIRED}). Ticker may be too "
-            "newly listed or thinly traded for this lookback window."
-        )
-
-    logger.info("Prepared %d rows of features for %s.", len(df), ticker)
-    return df
-
-
-# --------------------------------------------------------------------------- #
-# Model training + prediction
-# --------------------------------------------------------------------------- #
-
-
-def _run_forecast(ticker: str) -> tuple[dict, pd.DataFrame]:
-    """Shared implementation behind `predict_stock_baseline` and
-    `predict_stock_baseline_with_history`. Trains the XGBRegressor and
-    returns both the forecast result dict AND the full feature dataframe
-    (so callers that need the historical Close series for charting - see
-    `chart_utils.py` - don't have to re-download/re-engineer it themselves
-    and risk it drifting from the exact data the model actually trained on).
-
-    Design: this is a genuinely forward-looking forecast, not a backtest.
-    `prepare_stock_data` retains today's row (the most recent trading day)
-    with its Next_Close intentionally NaN, since tomorrow hasn't happened
-    yet. We train on every row that DOES have a known target (i.e. every
-    row except today's) and then run inference on today's real feature
-    values to predict tomorrow's close. Train and inference rows are
-    still strictly disjoint - today's row is never in `y_train` (its
-    target is NaN) - it's just no longer a row from the historical past;
-    it's the live edge of the dataset.
-    """
-    df = prepare_stock_data(ticker)
-
-    # Today's row (Next_Close is NaN by design) -> the live inference input.
-    # Every other row has a known target and is fair game for training.
-    inference_row = df.iloc[[-1]]  # keep as a 1-row DataFrame for predict()
-    train_df = df.iloc[:-1]
-
-    X_train = train_df[FEATURE_COLUMNS]
-    y_train = train_df[TARGET_COLUMN]
-
-    logger.info(
-        "Training XGBRegressor on %d rows for %s...", len(X_train), ticker
-    )
-    model = XGBRegressor(**XGB_PARAMS)
-    model.fit(X_train, y_train)
-
-    X_infer = inference_row[FEATURE_COLUMNS]
-    predicted_price = float(model.predict(X_infer)[0])
-    current_price = float(inference_row["Close"].iloc[0])
-
-    result = {
-        "ticker": ticker.upper(),
-        "current_price": round(current_price, 2),
-        "predicted_price": round(predicted_price, 2),
-        "predicted_change_pct": round(
-            (predicted_price - current_price) / current_price * 100, 2
-        ),
-        "as_of_date": inference_row.index[0].strftime("%Y-%m-%d"),
-    }
-
-    logger.info(
-        "%s: current=%.2f predicted_next=%.2f (%.2f%%)",
-        result["ticker"],
-        result["current_price"],
-        result["predicted_price"],
-        result["predicted_change_pct"],
-    )
-    return result, df
-
-
-def predict_stock_baseline(ticker: str) -> dict:
-    """Train a lightweight XGBoost baseline and forecast the next close.
-
-    Parameters
-    ----------
-    ticker : str
-        Ticker symbol, e.g. "AAPL".
-
-    Returns
-    -------
-    dict
-        {
-            "ticker": str,
-            "current_price": float,   # today's actual Close (last known price)
-            "predicted_price": float, # model's forecast for tomorrow's close
-            "predicted_change_pct": float,
-            "as_of_date": str,        # ISO date of the inference row (today)
-        }
-
-    Note: this is the function bound to Phase 4's `get_quantitative_forecast`
-    tool - its return shape must stay exactly this dict, since the LLM tool
-    schema and downstream Pydantic models depend on it. Callers that also
-    need the historical price series (e.g. for a chart) should use
-    `predict_stock_baseline_with_history` instead of re-deriving it.
-    """
-    result, _df = _run_forecast(ticker)
-    return result
-
-
-def predict_stock_baseline_with_history(ticker: str) -> tuple[dict, "pd.Series"]:
-    """Same forecast as `predict_stock_baseline`, but also returns the
-    historical `Close` price series (pandas Series, indexed by date) that
-    was actually used to train the model - including today's live
-    inference row - for callers that want to visualize it (see
-    `chart_utils.generate_forecast_chart_base64`).
-
-    Returns
-    -------
-    tuple[dict, pd.Series]
-        (forecast result dict - identical shape to predict_stock_baseline,
-         Close price series covering the full lookback window)
-    """
-    result, df = _run_forecast(ticker)
-    return result, df["Close"]
-
-
-# --------------------------------------------------------------------------- #
-# Smoke test
-# --------------------------------------------------------------------------- #
-
-if __name__ == "__main__":
-    for symbol in ["AAPL"]:
-        try:
-            forecast = predict_stock_baseline(symbol)
-            print(forecast)
-        except Exception as exc:  # noqa: BLE001 - smoke test, surface any failure
-            print(f"Failed to forecast {symbol}: {exc}")
+from nlp_router import classify_sentiment
+BASE=["r1","r2","momentum5","momentum10","momentum20","vol5","vol20","range","gap","vol_z"]
+NEWS=["news_score","news_count","news_missing"]
+def feature_frame(bars,docs):
+    d=bars.copy(); d["date"]=pd.to_datetime(d.date); d=d.sort_values("date").reset_index(drop=True)
+    r=np.log(d.close).diff(); d["r1"]=r; d["r2"]=r.shift(1)
+    for w in (5,10,20): d[f"momentum{w}"]=np.log(d.close/d.close.shift(w))
+    for w in (5,20): d[f"vol{w}"]=r.rolling(w).std()
+    d["range"]=np.log(d.high/d.low); d["gap"]=np.log(d.open/d.close.shift(1))
+    v=np.log1p(d.volume); d["vol_z"]=((v-v.rolling(20).mean())/v.rolling(20).std().replace(0,np.nan)).fillna(0)
+    dates=pd.to_datetime(d.available_at,utc=True); indexed=sorted([(pd.Timestamp(x["available_at"]),classify_sentiment(x["title"]+" "+x["text"])["sentiment_score"]) for x in docs],key=lambda x:x[0])
+    score=[]; count=[]; left=right=0
+    for date in dates:
+        while right<len(indexed) and indexed[right][0]<=date: right+=1
+        while left<right and indexed[left][0]<date-pd.Timedelta(days=4): left+=1
+        items=[s for _,s in indexed[left:right]]
+        # Recency-weighted evidence; no documents explicitly distinguished from neutral.
+        score.append(float(np.dot(items,np.exp(np.arange(len(items))-len(items)+1))/np.exp(np.arange(len(items))-len(items)+1).sum()) if items else 0.)
+        count.append(len(items))
+    d["news_score"]=score; d["news_count"]=count; d["news_missing"]=(d.news_count==0).astype(int)
+    d["target"]=r.shift(-1); d["target_available"]=d.available_at.shift(-1)
+    return d.dropna(subset=BASE).reset_index(drop=True)
+def _model():
+    return XGBRegressor(n_estimators=75,max_depth=3,learning_rate=.035,subsample=.85,colsample_bytree=.9,reg_lambda=6,min_child_weight=5,n_jobs=1,random_state=42,objective="reg:squarederror")
+def _fit(train,features):
+    return _model().fit(train[features],train.target)
+def _q(residuals):
+    a=np.sort(np.abs(residuals)); i=min(len(a)-1,int(np.ceil((len(a)+1)*.90))-1); return float(a[i])
+def _metrics(y,p,lo,hi):
+    y,p=np.array(y),np.array(p); nonzero=p!=0
+    return {"mae_bps":float(10000*np.mean(np.abs(y-p))),"rmse_bps":float(10000*np.sqrt(np.mean((y-p)**2))),"direction_accuracy":float(np.mean(np.sign(y[nonzero])==np.sign(p[nonzero]))) if nonzero.any() else None,"interval_coverage":float(np.mean((y>=lo)&(y<=hi))) if len(lo) else None,"mean_interval_width_bps":float(np.mean(np.asarray(hi)-np.asarray(lo))*1e4) if len(lo) else None,"n":len(y)}
+def backtest(frame):
+    d=frame.dropna(subset=["target"]).reset_index(drop=True); n=len(d)
+    if n<150: raise ValueError("At least 150 usable labelled sessions required after feature warmup")
+    start=max(100,n//2); edges=np.linspace(start,n,4,dtype=int)
+    news_enabled=bool((d.iloc[:start].news_count>0).mean()>=.2)
+    variants={"zero_return":None,"price_only":BASE}
+    if news_enabled: variants["price_news"]=BASE+NEWS
+    all_rows=[]; folds=[]
+    for f,(a,b) in enumerate(zip(edges[:-1],edges[1:]),1):
+        cal_start=a-35
+        train=d.iloc[:cal_start-1]; cal=d.iloc[cal_start:a-1]; test=d.iloc[a:b]
+        assert train.target_available.max()<=cal.available_at.min() and cal.target_available.max()<=test.available_at.min()
+        folds.append({"fold":f,"train_end":str(train.date.iloc[-1].date()),"calibration_end":str(cal.date.iloc[-1].date()),"test_start":str(test.date.iloc[0].date()),"test_end":str(test.date.iloc[-1].date()),"train_n":len(train),"calibration_n":len(cal),"test_n":len(test)})
+        for name,cols in variants.items():
+            if cols is None: cp=np.zeros(len(cal)); p=np.zeros(len(test))
+            else:
+                m=_fit(train,cols); cp=m.predict(cal[cols]); p=m.predict(test[cols])
+            q=_q(cal.target.to_numpy()-cp)
+            for j,(_,row) in enumerate(test.iterrows()): all_rows.append({"fold":f,"date":str(row.date.date()),"model":name,"actual":float(row.target),"prediction":float(p[j]),"lower":float(p[j]-q),"upper":float(p[j]+q)})
+    o=pd.DataFrame(all_rows); metrics={name:_metrics(g.actual,g.prediction,g.lower,g.upper) for name,g in o.groupby("model")}
+    selection_metrics={name:_metrics(g.actual,g.prediction,g.lower,g.upper) for name,g in o[o.fold<3].groupby("model")}
+    selected=min(selection_metrics,key=lambda name:selection_metrics[name]["mae_bps"])
+    holdout_metrics={name:_metrics(g.actual,g.prediction,g.lower,g.upper) for name,g in o[o.fold==3].groupby("model")}
+    return {"metrics":metrics,"selection_metrics":selection_metrics,"selected_model":selected,"final_fold_metrics":holdout_metrics,"folds":folds,"news_ablation_available":news_enabled,"news_coverage":float((d.news_count>0).mean()),"predictions":all_rows,"method":"3 expanding chronological folds; 34-session prior calibration; finite-sample 90% absolute-residual interval, empirical not guaranteed"}
+def forecast(frame,variant):
+    d=frame.dropna(subset=["target"]).reset_index(drop=True); latest=frame.iloc[-1]
+    if len(d)<150: raise ValueError("Insufficient history")
+    cols=BASE+NEWS if variant=="price_news" else BASE
+    # Train on earlier labels, reserve most recent labelled sessions to calibrate.
+    tr=d.iloc[:-35]; cal=d.iloc[-34:]
+    assert tr.target_available.max()<=cal.available_at.min() and cal.target_available.max()<=latest.available_at
+    if variant=="zero_return": p=0.; cp=np.zeros(len(cal))
+    else:
+        m=_fit(tr,cols); cp=m.predict(cal[cols]); p=float(m.predict(frame.iloc[[-1]][cols])[0])
+    q=_q(cal.target.to_numpy()-cp); price=float(latest.close)
+    return {"model":variant,"return_pct":float(np.expm1(p)*100),"close":price,"projected_close":float(price*np.exp(p)),"lower_close":float(price*np.exp(p-q)),"upper_close":float(price*np.exp(p+q)),"date":str(latest.date.date()),"interval_nominal":.90,"calibration_n":len(cal),"news_count":int(latest.news_count),"news_score":float(latest.news_score)}
+def risk_summary(bars):
+    p=bars.close; r=np.log(p).diff().dropna(); draw=p/p.cummax()-1
+    vol=float(r.tail(20).std()*np.sqrt(252)*100); hist=float(np.expm1(r.tail(252).quantile(.05))*100)
+    recent=float(draw.iloc[-1]*100); maxdd=float(draw.min()*100); z=float((bars.volume.iloc[-1]-bars.volume.tail(20).mean())/max(1,bars.volume.tail(20).std()))
+    alerts=[]
+    if vol>=35: alerts.append("20-session annualized volatility exceeds illustrative 35% threshold.")
+    if recent<=-10: alerts.append("Current drawdown exceeds illustrative 10% threshold.")
+    if z>=2: alerts.append("Volume exceeds recent mean by at least two standard deviations.")
+    return {"annualized_volatility_pct":vol,"current_drawdown_pct":recent,"max_drawdown_pct":maxdd,"historical_5pct_return":hist,"volume_z":z,"alerts":alerts,"threshold_note":"Illustrative alert thresholds, not trading or regulatory limits."}

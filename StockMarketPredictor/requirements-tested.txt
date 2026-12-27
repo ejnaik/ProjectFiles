@@ -1,0 +1,14 @@
+# Tested direct package versions (Python 3.12); model serialization requires matching sklearn.
+numpy==2.3.5
+pandas==2.2.3
+scikit-learn==1.8.0
+xgboost==3.5.0
+joblib==1.5.3
+fastapi==0.141.1
+uvicorn==0.52.1
+matplotlib==3.10.8
+chromadb==1.5.9
+langchain-core==1.9.7
+langchain-openai==1.8.11
+httpx==0.28.1
+python-dotenv==1.2.2
