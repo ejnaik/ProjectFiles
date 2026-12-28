@@ -1,12 +1,20 @@
-# Example cloud blueprint; review plan availability and pricing before provisioning.
+# MediShift portfolio deployment: both resources explicitly use free compute.
+# A free PostgreSQL instance expires after 30 days. No paid resources are enabled.
 services:
   - type: web
     name: medishift-web
     runtime: docker
+    plan: free
+    region: singapore
     rootDir: MediShift_Web
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /health
+    autoDeployTrigger: "off"
+    dockerCommand: >-
+      sh -c 'export PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-$RENDER_EXTERNAL_URL}";
+      exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"
+      --limit-concurrency 64 --timeout-keep-alive 5 --timeout-graceful-shutdown 30'
     envVars:
       - key: DATABASE_URL
         fromDatabase:
@@ -21,10 +29,12 @@ services:
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
-        sync: false
-      - key: PUBLIC_ORIGIN
-        sync: false
+        generateValue: true
 databases:
   - name: medishift-db
+    plan: free
+    region: singapore
     databaseName: medishift
     user: medishift
+    postgresMajorVersion: "16"
+    ipAllowList: []
