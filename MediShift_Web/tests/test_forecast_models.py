@@ -71,3 +71,15 @@ class ForecastBenchmarkTests(unittest.TestCase):
         self.assertEqual(len(result["points"]), 7)
         self.assertEqual(result["validation_days"], 21)
         self.assertEqual(result["holdout"]["days"], 7)
+
+
+    def test_imputed_tail_does_not_select_or_evaluate_models(self):
+        extended=[dict(r) for r in self.rows]
+        last=date.fromisoformat(extended[-1]["day"])
+        extended.extend({"day":(last+timedelta(days=i)).isoformat(),"patient_count":500+i*3,"source":"Synthetic imputed"} for i in range(1,8))
+        result=forecast(extended)
+        self.assertEqual(result["metrics"],self.result["metrics"])
+        self.assertEqual(result["holdout"],self.result["holdout"])
+        self.assertEqual(result["imputed_days"],7)
+        self.assertEqual(result["validation_history_end"],self.rows[-1]["day"])
+        self.assertEqual(result["history_end"],extended[-1]["day"])

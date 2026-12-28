@@ -43,6 +43,15 @@ CREATE TABLE IF NOT EXISTS login_attempts (
  bucket TEXT PRIMARY KEY, failures INTEGER NOT NULL, retry_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS historical_inflow (
  day TEXT PRIMARY KEY, patient_count INTEGER NOT NULL CHECK(patient_count >= 0), source TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS shift_observations (
+ source_id INTEGER NOT NULL, day TEXT NOT NULL, shift TEXT NOT NULL,
+ patient_count INTEGER NOT NULL CHECK(patient_count>=0), weather TEXT NOT NULL,
+ is_holiday INTEGER NOT NULL CHECK(is_holiday IN (0,1)), is_local_event INTEGER NOT NULL CHECK(is_local_event IN (0,1)),
+ source TEXT NOT NULL, PRIMARY KEY(day,shift));
+CREATE TABLE IF NOT EXISTS staff_source_records (
+ source_id TEXT PRIMARY KEY, staff_id TEXT NOT NULL UNIQUE REFERENCES staff_profiles(id),
+ name TEXT NOT NULL, email TEXT NOT NULL, original_role TEXT NOT NULL,
+ seniority TEXT NOT NULL, status TEXT NOT NULL, salary REAL NOT NULL, allowances REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS shift_requirements (
  day TEXT NOT NULL, shift TEXT NOT NULL, role TEXT NOT NULL, needed INTEGER NOT NULL CHECK(needed >= 0),
  senior_needed INTEGER NOT NULL CHECK(senior_needed >= 0 AND senior_needed <= needed),
@@ -132,7 +141,7 @@ def initialize():
             if statement.strip(): db.execute(statement)
         db.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)")
         versions = {row["version"] for row in db.all("SELECT version FROM schema_migrations")}
-        if versions - {1, 2, 3}:
+        if versions - {1, 2, 3, 4}:
             raise RuntimeError("Database schema is newer than this application.")
         if 1 not in versions:
             db.execute("INSERT INTO schema_migrations VALUES (?,?)", (1, now()))
@@ -147,6 +156,8 @@ def initialize():
             db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_appointment_nurse_slot ON appointments(nurse_id,day,time_slot) WHERE nurse_id IS NOT NULL")
             db.execute("CREATE INDEX IF NOT EXISTS ix_appointment_doctor_day ON appointments(doctor_id,day)")
             db.execute("INSERT INTO schema_migrations VALUES (?,?)", (3, now()))
+        if 4 not in versions:
+            db.execute("INSERT INTO schema_migrations VALUES (?,?)", (4, now()))
         if production() and (db.one("SELECT key FROM operational_state WHERE key=?", ("demo_seeded",))
                 or db.one("SELECT email FROM user_accounts WHERE email=?", ("admin@medishift.demo",))):
             raise RuntimeError("A demo database cannot be opened in production.")
@@ -170,6 +181,9 @@ def initialize():
                       ("operations","reception","hr","finance","doctor","nurse","pharmacy","lab")]
             count = db.one("SELECT count(*) AS n FROM user_accounts WHERE active=1 AND email IN (?,?,?,?,?,?,?,?)", emails)["n"]
             logging.getLogger("uvicorn.error").info("Portfolio accounts ready: %d/8 active.", count)
+        if not DEMO and os.getenv("PORTFOLIO_DATA_IMPORT")=="1":
+            from .portfolio_data import import_portfolio
+            import_portfolio(db)
         if DEMO and not db.one("SELECT key FROM operational_state WHERE key=?",("demo_seeded",)):
             seed(db)
             db.execute("INSERT INTO operational_state VALUES (?,?)",("demo_seeded","true"))

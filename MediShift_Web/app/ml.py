@@ -14,7 +14,7 @@ from statsmodels.tsa.statespace.sarimax import SARIMAX
 from xgboost import XGBRegressor
 from xgboost.core import XGBoostError
 
-FORECAST_VERSION = "2"
+FORECAST_VERSION = "3"
 MIN_HISTORY = 56
 HORIZON = 7
 BASE_MODELS = (
@@ -43,6 +43,8 @@ def features(ds, counts, idx):
     dow = ds[idx].weekday()
     return [
         idx, np.sin(2 * np.pi * dow / 7), np.cos(2 * np.pi * dow / 7),
+        np.sin(2 * np.pi * ds[idx].timetuple().tm_yday / 365.25),
+        np.cos(2 * np.pi * ds[idx].timetuple().tm_yday / 365.25),
         counts[idx - 1], counts[idx - 7], counts[idx - 14],
         np.mean(counts[idx - 7:idx]),
     ]
@@ -148,23 +150,39 @@ def forecast(rows):
     if not np.isfinite(counts).all() or min(counts) < 0:
         raise ValueError("Historical counts must be finite and nonnegative.")
 
-    # Three expanding-window selection folds, followed by one independent holdout.
-    # The final seven observed days cannot influence candidate rankings.
+    # Imputed dates are synthetic scenarios, never validation or holdout truth.
+    # Select the latest qualifying uninterrupted block of supplied/non-imputed rows.
+    blocks=[]
+    current=[]
+    for i, row in enumerate(rows):
+        if row["source"]=="Synthetic imputed":
+            if current: blocks.append(current)
+            current=[]
+        else: current.append(i)
+    if current: blocks.append(current)
+    eligible=[b for b in blocks if len(b)>=MIN_HISTORY]
+    if not eligible:
+        raise ValueError(f"At least {MIN_HISTORY} consecutive non-imputed days are needed to validate a model.")
+    validation=eligible[-1]
+    valid_ds=[ds[i] for i in validation]
+    valid_counts=[counts[i] for i in validation]
+    imputed_count=sum(r["source"]=="Synthetic imputed" for r in rows)
+    # Three expanding-window selection folds and independent holdout on source observations.
     errors = {name: [] for name in MODEL_NAMES}
     failures = {name: [] for name in MODEL_NAMES}
     folds = []
     for offset in (28, 21, 14):
-        cut = len(counts) - offset
-        predictions, failed = predict_models(ds[:cut], counts[:cut])
-        truth = np.asarray(counts[cut:cut + HORIZON])
-        folds.append({"training_end": ds[cut - 1].isoformat(),
-                      "test_start": ds[cut].isoformat(),
-                      "test_end": ds[cut + HORIZON - 1].isoformat()})
+        cut = len(valid_counts) - offset
+        predictions, failed = predict_models(valid_ds[:cut], valid_counts[:cut])
+        truth = np.asarray(valid_counts[cut:cut + HORIZON])
+        folds.append({"training_end": valid_ds[cut - 1].isoformat(),
+                      "test_start": valid_ds[cut].isoformat(),
+                      "test_end": valid_ds[cut + HORIZON - 1].isoformat()})
         for name in MODEL_NAMES:
             if name in predictions:
                 errors[name].extend((truth - predictions[name]).tolist())
             else:
-                failures[name].append(f"{ds[cut].isoformat()}: {failed[name]}")
+                failures[name].append(f"{valid_ds[cut].isoformat()}: {failed[name]}")
 
     complete = [name for name in MODEL_NAMES if len(errors[name]) == 21]
     # Compare raw, unrounded MAE then RMSE; stable tuple order breaks exact ties.
@@ -185,17 +203,17 @@ def forecast(rows):
         })
 
     # Evaluate the already-chosen model on seven untouched final observations.
-    evaluation, failed = predict_models(ds[:-HORIZON], counts[:-HORIZON])
+    evaluation, failed = predict_models(valid_ds[:-HORIZON], valid_counts[:-HORIZON])
     if selected not in evaluation:
         raise ValueError(f"Selected model {selected} failed holdout fitting: {failed[selected]}")
     holdout_pred = evaluation[selected]
-    holdout_truth = np.asarray(counts[-HORIZON:])
+    holdout_truth = np.asarray(valid_counts[-HORIZON:])
     holdout_mae, holdout_rmse = scores(holdout_truth - holdout_pred)
     holdout = {
-        "model": selected, "start_day": ds[-HORIZON].isoformat(), "end_day": ds[-1].isoformat(),
+        "model": selected, "start_day": valid_ds[-HORIZON].isoformat(), "end_day": valid_ds[-1].isoformat(),
         "days": HORIZON, "mae": round(holdout_mae, 2), "rmse": round(holdout_rmse, 2),
         "points": [{"day": day.isoformat(), "actual": int(actual), "prediction": round(float(pred), 2)}
-                   for day, actual, pred in zip(ds[-HORIZON:], holdout_truth, holdout_pred)],
+                   for day, actual, pred in zip(valid_ds[-HORIZON:], holdout_truth, holdout_pred)],
     }
 
     # Only after selection/evaluation: refit on the entire series for future demand.
@@ -213,12 +231,14 @@ def forecast(rows):
     return {
         "forecast_version": FORECAST_VERSION, "selected_model": selected,
         "history_count": len(rows), "history_end": ds[-1].isoformat(),
-        "source": "Synthetic demo" if all(r["source"] == "Synthetic demo" for r in rows) else
+        "imputed_days": imputed_count, "validation_history_end": valid_ds[-1].isoformat(),
+        "validation_history_count": len(valid_ds),
+        "source": "Uploaded synthetic data + simulated missing dates" if imputed_count else "Synthetic demo" if all(r["source"] == "Synthetic demo" for r in rows) else
                   ("Imported/entered" if all(r["source"] != "Synthetic demo" for r in rows) else "Mixed demo and entered"),
         "weekly_total": sum(p["prediction"] for p in points),
         "daily_average": round(sum(p["prediction"] for p in points) / HORIZON, 1),
         "points": points, "metrics": metrics, "validation_days": 21,
         "validation_folds": folds, "holdout": holdout, "full_fit_failures": full_failures,
         "band_note": "Illustrative ±90th percentile absolute selection-fold error of the chosen model (21 predictions); not a calibrated prediction interval.",
-        "method": "Six individual models and two fixed equal-weight ensembles. Rank by pooled 21-day selection MAE, then RMSE; final 7 observed days are an untouched evaluation holdout. Refit the chosen model on all observations.",
+        "method": "Six individual models and two fixed equal-weight ensembles. Rank by pooled 21-day selection MAE, then RMSE; final 7 non-imputed days are an untouched evaluation holdout. Synthetic imputed dates never influence validation metrics. Refit on the complete series (including labeled simulated dates, if present) for the illustrative future forecast.",
     }

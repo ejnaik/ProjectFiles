@@ -28,7 +28,7 @@ async def lifespan(app):
     initialize()
     yield
 
-app=FastAPI(title="MediShift",version="1.6.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url="/openapi.json" if DEMO else None)
+app=FastAPI(title="MediShift",version="1.7.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url="/openapi.json" if DEMO else None)
 app.mount("/static",StaticFiles(directory=ROOT/"static"),name="static")
 app.add_middleware(RequestBodyLimit)
 
@@ -251,6 +251,16 @@ class HistoryBatch(BaseModel):
 def historical(user=User):
     permit(user,*OP)
     with connect() as db: return db.all("SELECT * FROM historical_inflow ORDER BY day")
+@app.get("/api/shift-history")
+def shift_history(user=User):
+    permit(user,*OP)
+    with connect() as db: return db.all("SELECT * FROM shift_observations ORDER BY day,source_id")
+
+@app.get("/api/staff-compensation")
+def staff_compensation(user=User):
+    permit(user,"HR","Finance")
+    with connect() as db: return db.all("SELECT source_id,name,email,original_role,seniority,status,salary,allowances FROM staff_source_records ORDER BY original_role,source_id")
+
 @app.post("/api/history")
 def history_import(p:HistoryBatch,user=User):
     permit(user,*OP)

@@ -1,0 +1,445 @@
+id,date,year,month,day_of_week,shift_type,patient_inflow,weather,is_holiday,is_local_event,source
+1,2023-08-06,2023,8,Sunday,Morning,610,Rain,False,False,Uploaded synthetic original
+2,2023-08-06,2023,8,Sunday,Evening,330,Rain,False,False,Uploaded synthetic original
+3,2023-08-06,2023,8,Sunday,Night,264,Rain,False,False,Uploaded synthetic original
+4,2023-08-07,2023,8,Monday,Morning,832,Rain,False,False,Uploaded synthetic original
+5,2023-08-07,2023,8,Monday,Evening,450,Rain,False,False,Uploaded synthetic original
+6,2023-08-07,2023,8,Monday,Night,154,Rain,False,False,Uploaded synthetic original
+7,2023-08-08,2023,8,Tuesday,Morning,721,Rain,False,False,Uploaded synthetic original
+8,2023-08-08,2023,8,Tuesday,Evening,435,Rain,False,False,Uploaded synthetic original
+9,2023-08-08,2023,8,Tuesday,Night,209,Rain,False,False,Uploaded synthetic original
+10,2023-08-09,2023,8,Wednesday,Morning,832,Extreme Heat,False,False,Uploaded synthetic original
+11,2023-08-09,2023,8,Wednesday,Evening,375,Extreme Heat,False,False,Uploaded synthetic original
+12,2023-08-09,2023,8,Wednesday,Night,187,Extreme Heat,False,False,Uploaded synthetic original
+13,2023-08-10,2023,8,Thursday,Morning,962,Normal,False,False,Uploaded synthetic original
+14,2023-08-10,2023,8,Thursday,Evening,495,Normal,False,False,Uploaded synthetic original
+15,2023-08-10,2023,8,Thursday,Night,176,Normal,False,False,Uploaded synthetic original
+16,2023-08-11,2023,8,Friday,Morning,925,Normal,False,False,Uploaded synthetic original
+17,2023-08-11,2023,8,Friday,Evening,465,Normal,False,False,Uploaded synthetic original
+18,2023-08-11,2023,8,Friday,Night,220,Normal,False,False,Uploaded synthetic original
+19,2023-08-12,2023,8,Saturday,Morning,777,Normal,False,False,Uploaded synthetic original
+20,2023-08-12,2023,8,Saturday,Evening,390,Normal,False,False,Uploaded synthetic original
+21,2023-08-12,2023,8,Saturday,Night,341,Normal,False,False,Uploaded synthetic original
+22,2023-08-13,2023,8,Sunday,Morning,555,Normal,False,False,Uploaded synthetic original
+23,2023-08-13,2023,8,Sunday,Evening,465,Normal,False,False,Uploaded synthetic original
+24,2023-08-13,2023,8,Sunday,Night,253,Normal,False,False,Uploaded synthetic original
+25,2023-08-14,2023,8,Monday,Morning,851,Normal,False,False,Uploaded synthetic original
+26,2023-08-14,2023,8,Monday,Evening,405,Normal,False,False,Uploaded synthetic original
+27,2023-08-14,2023,8,Monday,Night,198,Normal,False,False,Uploaded synthetic original
+28,2023-08-15,2023,8,Tuesday,Morning,666,Rain,True,False,Uploaded synthetic original
+29,2023-08-15,2023,8,Tuesday,Evening,405,Rain,True,False,Uploaded synthetic original
+30,2023-08-15,2023,8,Tuesday,Night,176,Rain,True,False,Uploaded synthetic original
+31,2023-08-16,2023,8,Wednesday,Morning,795,Rain,False,False,Uploaded synthetic original
+32,2023-08-16,2023,8,Wednesday,Evening,510,Rain,False,False,Uploaded synthetic original
+33,2023-08-16,2023,8,Wednesday,Night,253,Rain,False,False,Uploaded synthetic original
+34,2023-08-17,2023,8,Thursday,Morning,980,Normal,False,False,Uploaded synthetic original
+35,2023-08-17,2023,8,Thursday,Evening,510,Normal,False,False,Uploaded synthetic original
+36,2023-08-17,2023,8,Thursday,Night,187,Normal,False,False,Uploaded synthetic original
+37,2023-08-18,2023,8,Friday,Morning,684,Rain,False,False,Uploaded synthetic original
+38,2023-08-18,2023,8,Friday,Evening,540,Rain,False,False,Uploaded synthetic original
+39,2023-08-18,2023,8,Friday,Night,176,Rain,False,False,Uploaded synthetic original
+40,2023-08-19,2023,8,Saturday,Morning,629,Normal,False,False,Uploaded synthetic original
+41,2023-08-19,2023,8,Saturday,Evening,435,Normal,False,False,Uploaded synthetic original
+42,2023-08-19,2023,8,Saturday,Night,242,Normal,False,False,Uploaded synthetic original
+43,2023-08-20,2023,8,Sunday,Morning,629,Rain,False,False,Uploaded synthetic original
+44,2023-08-20,2023,8,Sunday,Evening,390,Rain,False,False,Uploaded synthetic original
+45,2023-08-20,2023,8,Sunday,Night,209,Rain,False,False,Uploaded synthetic original
+46,2023-08-21,2023,8,Monday,Morning,1147,Extreme Heat,False,True,Uploaded synthetic original
+47,2023-08-21,2023,8,Monday,Evening,615,Extreme Heat,False,True,Uploaded synthetic original
+48,2023-08-21,2023,8,Monday,Night,286,Extreme Heat,False,True,Uploaded synthetic original
+49,2023-08-22,2023,8,Tuesday,Morning,925,Normal,False,False,Uploaded synthetic original
+50,2023-08-22,2023,8,Tuesday,Evening,615,Normal,False,False,Uploaded synthetic original
+51,2023-08-22,2023,8,Tuesday,Night,253,Normal,False,False,Uploaded synthetic original
+52,2023-08-23,2023,8,Wednesday,Morning,795,Rain,False,False,Uploaded synthetic original
+53,2023-08-23,2023,8,Wednesday,Evening,420,Rain,False,False,Uploaded synthetic original
+54,2023-08-23,2023,8,Wednesday,Night,154,Rain,False,False,Uploaded synthetic original
+55,2023-08-24,2023,8,Thursday,Morning,906,Normal,False,False,Uploaded synthetic original
+56,2023-08-24,2023,8,Thursday,Evening,525,Normal,False,False,Uploaded synthetic original
+57,2023-08-24,2023,8,Thursday,Night,209,Normal,False,False,Uploaded synthetic original
+58,2023-08-25,2023,8,Friday,Morning,962,Normal,False,False,Uploaded synthetic original
+59,2023-08-25,2023,8,Friday,Evening,585,Normal,False,False,Uploaded synthetic original
+60,2023-08-25,2023,8,Friday,Night,110,Normal,False,False,Uploaded synthetic original
+61,2023-08-26,2023,8,Saturday,Morning,740,Normal,False,False,Uploaded synthetic original
+62,2023-08-26,2023,8,Saturday,Evening,465,Normal,False,False,Uploaded synthetic original
+63,2023-08-26,2023,8,Saturday,Night,220,Normal,False,False,Uploaded synthetic original
+64,2023-08-27,2023,8,Sunday,Morning,795,Normal,False,False,Uploaded synthetic original
+65,2023-08-27,2023,8,Sunday,Evening,390,Normal,False,False,Uploaded synthetic original
+66,2023-08-27,2023,8,Sunday,Night,286,Normal,False,False,Uploaded synthetic original
+67,2023-08-28,2023,8,Monday,Morning,777,Normal,False,False,Uploaded synthetic original
+68,2023-08-28,2023,8,Monday,Evening,585,Normal,False,False,Uploaded synthetic original
+69,2023-08-28,2023,8,Monday,Night,165,Normal,False,False,Uploaded synthetic original
+70,2023-08-29,2023,8,Tuesday,Morning,888,Normal,False,False,Uploaded synthetic original
+71,2023-08-29,2023,8,Tuesday,Evening,525,Normal,False,False,Uploaded synthetic original
+72,2023-08-29,2023,8,Tuesday,Night,176,Normal,False,False,Uploaded synthetic original
+73,2023-08-30,2023,8,Wednesday,Morning,1091,Normal,False,True,Uploaded synthetic original
+74,2023-08-30,2023,8,Wednesday,Evening,705,Normal,False,True,Uploaded synthetic original
+75,2023-08-30,2023,8,Wednesday,Night,242,Normal,False,True,Uploaded synthetic original
+76,2023-08-31,2023,8,Thursday,Morning,758,Rain,False,False,Uploaded synthetic original
+77,2023-08-31,2023,8,Thursday,Evening,465,Rain,False,False,Uploaded synthetic original
+78,2023-08-31,2023,8,Thursday,Night,176,Rain,False,False,Uploaded synthetic original
+79,2023-09-01,2023,9,Friday,Morning,777,Rain,False,False,Uploaded synthetic original
+80,2023-09-01,2023,9,Friday,Evening,480,Rain,False,False,Uploaded synthetic original
+81,2023-09-01,2023,9,Friday,Night,198,Rain,False,False,Uploaded synthetic original
+82,2023-09-02,2023,9,Saturday,Morning,795,Extreme Heat,False,True,Uploaded synthetic original
+83,2023-09-02,2023,9,Saturday,Evening,555,Extreme Heat,False,True,Uploaded synthetic original
+84,2023-09-02,2023,9,Saturday,Night,275,Extreme Heat,False,True,Uploaded synthetic original
+85,2023-09-03,2023,9,Sunday,Morning,758,Normal,False,False,Uploaded synthetic original
+86,2023-09-03,2023,9,Sunday,Evening,480,Normal,False,False,Uploaded synthetic original
+87,2023-09-03,2023,9,Sunday,Night,264,Normal,False,False,Uploaded synthetic original
+88,2023-09-04,2023,9,Monday,Morning,758,Extreme Heat,False,False,Uploaded synthetic original
+89,2023-09-04,2023,9,Monday,Evening,570,Extreme Heat,False,False,Uploaded synthetic original
+90,2023-09-04,2023,9,Monday,Night,143,Extreme Heat,False,False,Uploaded synthetic original
+91,2023-09-05,2023,9,Tuesday,Morning,869,Normal,False,False,Uploaded synthetic original
+92,2023-09-05,2023,9,Tuesday,Evening,510,Normal,False,False,Uploaded synthetic original
+93,2023-09-05,2023,9,Tuesday,Night,231,Normal,False,False,Uploaded synthetic original
+94,2023-09-06,2023,9,Wednesday,Morning,888,Extreme Heat,False,False,Uploaded synthetic original
+95,2023-09-06,2023,9,Wednesday,Evening,540,Extreme Heat,False,False,Uploaded synthetic original
+96,2023-09-06,2023,9,Wednesday,Night,176,Extreme Heat,False,False,Uploaded synthetic original
+97,2023-09-07,2023,9,Thursday,Morning,980,Normal,False,False,Uploaded synthetic original
+98,2023-09-07,2023,9,Thursday,Evening,630,Normal,False,False,Uploaded synthetic original
+99,2023-09-07,2023,9,Thursday,Night,198,Normal,False,False,Uploaded synthetic original
+100,2023-09-08,2023,9,Friday,Morning,943,Normal,False,False,Uploaded synthetic original
+101,2023-09-08,2023,9,Friday,Evening,600,Normal,False,False,Uploaded synthetic original
+102,2023-09-08,2023,9,Friday,Night,220,Normal,False,False,Uploaded synthetic original
+103,2023-09-09,2023,9,Saturday,Morning,721,Normal,False,False,Uploaded synthetic original
+104,2023-09-09,2023,9,Saturday,Evening,525,Normal,False,False,Uploaded synthetic original
+105,2023-09-09,2023,9,Saturday,Night,264,Normal,False,False,Uploaded synthetic original
+106,2023-09-10,2023,9,Sunday,Morning,629,Extreme Heat,False,False,Uploaded synthetic original
+107,2023-09-10,2023,9,Sunday,Evening,330,Extreme Heat,False,False,Uploaded synthetic original
+108,2023-09-10,2023,9,Sunday,Night,220,Extreme Heat,False,False,Uploaded synthetic original
+109,2023-09-11,2023,9,Monday,Morning,980,Normal,False,False,Uploaded synthetic original
+110,2023-09-11,2023,9,Monday,Evening,570,Normal,False,False,Uploaded synthetic original
+111,2023-09-11,2023,9,Monday,Night,209,Normal,False,False,Uploaded synthetic original
+112,2023-09-12,2023,9,Tuesday,Morning,925,Normal,False,False,Uploaded synthetic original
+113,2023-09-12,2023,9,Tuesday,Evening,630,Normal,False,False,Uploaded synthetic original
+114,2023-09-12,2023,9,Tuesday,Night,176,Normal,False,False,Uploaded synthetic original
+115,2023-09-13,2023,9,Wednesday,Morning,740,Extreme Heat,False,False,Uploaded synthetic original
+116,2023-09-13,2023,9,Wednesday,Evening,570,Extreme Heat,False,False,Uploaded synthetic original
+117,2023-09-13,2023,9,Wednesday,Night,176,Extreme Heat,False,False,Uploaded synthetic original
+118,2023-09-14,2023,9,Thursday,Morning,906,Normal,False,False,Uploaded synthetic original
+119,2023-09-14,2023,9,Thursday,Evening,600,Normal,False,False,Uploaded synthetic original
+120,2023-09-14,2023,9,Thursday,Night,264,Normal,False,False,Uploaded synthetic original
+121,2023-09-15,2023,9,Friday,Morning,888,Normal,False,False,Uploaded synthetic original
+122,2023-09-15,2023,9,Friday,Evening,615,Normal,False,False,Uploaded synthetic original
+123,2023-09-15,2023,9,Friday,Night,220,Normal,False,False,Uploaded synthetic original
+124,2023-09-16,2023,9,Saturday,Morning,814,Normal,False,False,Uploaded synthetic original
+125,2023-09-16,2023,9,Saturday,Evening,495,Normal,False,False,Uploaded synthetic original
+126,2023-09-16,2023,9,Saturday,Night,297,Normal,False,False,Uploaded synthetic original
+127,2023-09-17,2023,9,Sunday,Morning,777,Normal,False,False,Uploaded synthetic original
+128,2023-09-17,2023,9,Sunday,Evening,405,Normal,False,False,Uploaded synthetic original
+129,2023-09-17,2023,9,Sunday,Night,297,Normal,False,False,Uploaded synthetic original
+130,2023-09-18,2023,9,Monday,Morning,777,Rain,False,False,Uploaded synthetic original
+131,2023-09-18,2023,9,Monday,Evening,555,Rain,False,False,Uploaded synthetic original
+132,2023-09-18,2023,9,Monday,Night,165,Rain,False,False,Uploaded synthetic original
+133,2023-09-19,2023,9,Tuesday,Morning,962,Normal,False,False,Uploaded synthetic original
+134,2023-09-19,2023,9,Tuesday,Evening,600,Normal,False,False,Uploaded synthetic original
+135,2023-09-19,2023,9,Tuesday,Night,319,Normal,False,False,Uploaded synthetic original
+136,2023-09-20,2023,9,Wednesday,Morning,777,Extreme Heat,False,False,Uploaded synthetic original
+137,2023-09-20,2023,9,Wednesday,Evening,465,Extreme Heat,False,False,Uploaded synthetic original
+138,2023-09-20,2023,9,Wednesday,Night,209,Extreme Heat,False,False,Uploaded synthetic original
+139,2023-09-21,2023,9,Thursday,Morning,943,Normal,False,False,Uploaded synthetic original
+140,2023-09-21,2023,9,Thursday,Evening,585,Normal,False,False,Uploaded synthetic original
+141,2023-09-21,2023,9,Thursday,Night,154,Normal,False,False,Uploaded synthetic original
+142,2023-09-22,2023,9,Friday,Morning,814,Rain,False,False,Uploaded synthetic original
+143,2023-09-22,2023,9,Friday,Evening,495,Rain,False,False,Uploaded synthetic original
+144,2023-09-22,2023,9,Friday,Night,187,Rain,False,False,Uploaded synthetic original
+145,2023-09-23,2023,9,Saturday,Morning,703,Rain,False,False,Uploaded synthetic original
+146,2023-09-23,2023,9,Saturday,Evening,375,Rain,False,False,Uploaded synthetic original
+147,2023-09-23,2023,9,Saturday,Night,231,Rain,False,False,Uploaded synthetic original
+148,2023-09-24,2023,9,Sunday,Morning,777,Normal,False,False,Uploaded synthetic original
+149,2023-09-24,2023,9,Sunday,Evening,465,Normal,False,False,Uploaded synthetic original
+150,2023-09-24,2023,9,Sunday,Night,242,Normal,False,False,Uploaded synthetic original
+151,2023-09-25,2023,9,Monday,Morning,999,Normal,False,False,Uploaded synthetic original
+152,2023-09-25,2023,9,Monday,Evening,585,Normal,False,False,Uploaded synthetic original
+153,2023-09-25,2023,9,Monday,Night,143,Normal,False,False,Uploaded synthetic original
+154,2023-09-26,2023,9,Tuesday,Morning,851,Extreme Heat,False,False,Uploaded synthetic original
+155,2023-09-26,2023,9,Tuesday,Evening,525,Extreme Heat,False,False,Uploaded synthetic original
+156,2023-09-26,2023,9,Tuesday,Night,198,Extreme Heat,False,False,Uploaded synthetic original
+157,2023-09-27,2023,9,Wednesday,Morning,777,Rain,False,False,Uploaded synthetic original
+158,2023-09-27,2023,9,Wednesday,Evening,495,Rain,False,False,Uploaded synthetic original
+159,2023-09-27,2023,9,Wednesday,Night,176,Rain,False,False,Uploaded synthetic original
+160,2023-09-28,2023,9,Thursday,Morning,999,Normal,False,False,Uploaded synthetic original
+161,2023-09-28,2023,9,Thursday,Evening,615,Normal,False,False,Uploaded synthetic original
+162,2023-09-28,2023,9,Thursday,Night,231,Normal,False,False,Uploaded synthetic original
+163,2023-09-29,2023,9,Friday,Morning,666,Rain,True,False,Uploaded synthetic original
+164,2023-09-29,2023,9,Friday,Evening,450,Rain,True,False,Uploaded synthetic original
+165,2023-09-29,2023,9,Friday,Night,187,Rain,True,False,Uploaded synthetic original
+166,2023-09-30,2023,9,Saturday,Morning,703,Extreme Heat,False,False,Uploaded synthetic original
+167,2023-09-30,2023,9,Saturday,Evening,465,Extreme Heat,False,False,Uploaded synthetic original
+168,2023-09-30,2023,9,Saturday,Night,242,Extreme Heat,False,False,Uploaded synthetic original
+169,2023-10-01,2023,10,Sunday,Morning,758,Normal,False,False,Uploaded synthetic original
+170,2023-10-01,2023,10,Sunday,Evening,435,Normal,False,False,Uploaded synthetic original
+171,2023-10-01,2023,10,Sunday,Night,220,Normal,False,False,Uploaded synthetic original
+172,2023-10-02,2023,10,Monday,Morning,999,Normal,False,False,Uploaded synthetic original
+173,2023-10-02,2023,10,Monday,Evening,600,Normal,False,False,Uploaded synthetic original
+174,2023-10-02,2023,10,Monday,Night,242,Normal,False,False,Uploaded synthetic original
+175,2023-10-03,2023,10,Tuesday,Morning,1017,Extreme Heat,False,False,Uploaded synthetic original
+176,2023-10-03,2023,10,Tuesday,Evening,510,Extreme Heat,False,False,Uploaded synthetic original
+177,2023-10-03,2023,10,Tuesday,Night,209,Extreme Heat,False,False,Uploaded synthetic original
+178,2023-10-04,2023,10,Wednesday,Morning,1017,Normal,False,False,Uploaded synthetic original
+179,2023-10-04,2023,10,Wednesday,Evening,645,Normal,False,False,Uploaded synthetic original
+180,2023-10-04,2023,10,Wednesday,Night,253,Normal,False,False,Uploaded synthetic original
+181,2023-10-05,2023,10,Thursday,Morning,814,Rain,False,False,Uploaded synthetic original
+182,2023-10-05,2023,10,Thursday,Evening,510,Rain,False,False,Uploaded synthetic original
+183,2023-10-05,2023,10,Thursday,Night,165,Rain,False,False,Uploaded synthetic original
+184,2023-10-06,2023,10,Friday,Morning,943,Extreme Heat,False,False,Uploaded synthetic original
+185,2023-10-06,2023,10,Friday,Evening,585,Extreme Heat,False,False,Uploaded synthetic original
+186,2023-10-06,2023,10,Friday,Night,198,Extreme Heat,False,False,Uploaded synthetic original
+187,2023-10-07,2023,10,Saturday,Morning,851,Rain,False,False,Uploaded synthetic original
+188,2023-10-07,2023,10,Saturday,Evening,465,Rain,False,False,Uploaded synthetic original
+189,2023-10-07,2023,10,Saturday,Night,231,Rain,False,False,Uploaded synthetic original
+190,2023-10-08,2023,10,Sunday,Morning,1110,Normal,False,True,Uploaded synthetic original
+191,2023-10-08,2023,10,Sunday,Evening,525,Normal,False,True,Uploaded synthetic original
+192,2023-10-08,2023,10,Sunday,Night,286,Normal,False,True,Uploaded synthetic original
+193,2023-10-09,2023,10,Monday,Morning,999,Normal,False,False,Uploaded synthetic original
+194,2023-10-09,2023,10,Monday,Evening,570,Normal,False,False,Uploaded synthetic original
+195,2023-10-09,2023,10,Monday,Night,242,Normal,False,False,Uploaded synthetic original
+196,2023-10-10,2023,10,Tuesday,Morning,1017,Normal,False,False,Uploaded synthetic original
+197,2023-10-10,2023,10,Tuesday,Evening,765,Normal,False,False,Uploaded synthetic original
+198,2023-10-10,2023,10,Tuesday,Night,165,Normal,False,False,Uploaded synthetic original
+199,2023-10-11,2023,10,Wednesday,Morning,1054,Normal,False,False,Uploaded synthetic original
+200,2023-10-11,2023,10,Wednesday,Evening,750,Normal,False,False,Uploaded synthetic original
+201,2023-10-11,2023,10,Wednesday,Night,242,Normal,False,False,Uploaded synthetic original
+202,2023-10-12,2023,10,Thursday,Morning,814,Rain,False,False,Uploaded synthetic original
+203,2023-10-12,2023,10,Thursday,Evening,570,Rain,False,False,Uploaded synthetic original
+204,2023-10-12,2023,10,Thursday,Night,176,Rain,False,False,Uploaded synthetic original
+205,2023-10-13,2023,10,Friday,Morning,999,Normal,False,False,Uploaded synthetic original
+206,2023-10-13,2023,10,Friday,Evening,615,Normal,False,False,Uploaded synthetic original
+207,2023-10-13,2023,10,Friday,Night,275,Normal,False,False,Uploaded synthetic original
+208,2023-10-14,2023,10,Saturday,Morning,851,Normal,False,False,Uploaded synthetic original
+209,2023-10-14,2023,10,Saturday,Evening,555,Normal,False,False,Uploaded synthetic original
+210,2023-10-14,2023,10,Saturday,Night,297,Normal,False,False,Uploaded synthetic original
+211,2023-10-15,2023,10,Sunday,Morning,666,Rain,False,False,Uploaded synthetic original
+212,2023-10-15,2023,10,Sunday,Evening,435,Rain,False,False,Uploaded synthetic original
+213,2023-10-15,2023,10,Sunday,Night,231,Rain,False,False,Uploaded synthetic original
+214,2023-10-16,2023,10,Monday,Morning,925,Extreme Heat,False,False,Uploaded synthetic original
+215,2023-10-16,2023,10,Monday,Evening,615,Extreme Heat,False,False,Uploaded synthetic original
+216,2023-10-16,2023,10,Monday,Night,176,Extreme Heat,False,False,Uploaded synthetic original
+217,2023-10-17,2023,10,Tuesday,Morning,851,Rain,False,False,Uploaded synthetic original
+218,2023-10-17,2023,10,Tuesday,Evening,570,Rain,False,False,Uploaded synthetic original
+219,2023-10-17,2023,10,Tuesday,Night,187,Rain,False,False,Uploaded synthetic original
+220,2023-10-18,2023,10,Wednesday,Morning,1017,Normal,False,False,Uploaded synthetic original
+221,2023-10-18,2023,10,Wednesday,Evening,615,Normal,False,False,Uploaded synthetic original
+222,2023-10-18,2023,10,Wednesday,Night,253,Normal,False,False,Uploaded synthetic original
+223,2023-10-19,2023,10,Thursday,Morning,962,Normal,False,False,Uploaded synthetic original
+224,2023-10-19,2023,10,Thursday,Evening,600,Normal,False,False,Uploaded synthetic original
+225,2023-10-19,2023,10,Thursday,Night,220,Normal,False,False,Uploaded synthetic original
+226,2023-10-20,2023,10,Friday,Morning,740,Rain,False,False,Uploaded synthetic original
+227,2023-10-20,2023,10,Friday,Evening,465,Rain,False,False,Uploaded synthetic original
+228,2023-10-20,2023,10,Friday,Night,253,Rain,False,False,Uploaded synthetic original
+229,2023-10-21,2023,10,Saturday,Morning,1184,Normal,False,True,Uploaded synthetic original
+230,2023-10-21,2023,10,Saturday,Evening,660,Normal,False,True,Uploaded synthetic original
+231,2023-10-21,2023,10,Saturday,Night,352,Normal,False,True,Uploaded synthetic original
+232,2023-10-22,2023,10,Sunday,Morning,721,Rain,False,False,Uploaded synthetic original
+233,2023-10-22,2023,10,Sunday,Evening,435,Rain,False,False,Uploaded synthetic original
+234,2023-10-22,2023,10,Sunday,Night,286,Rain,False,False,Uploaded synthetic original
+235,2023-10-23,2023,10,Monday,Morning,777,Rain,True,False,Uploaded synthetic original
+236,2023-10-23,2023,10,Monday,Evening,480,Rain,True,False,Uploaded synthetic original
+237,2023-10-23,2023,10,Monday,Night,187,Rain,True,False,Uploaded synthetic original
+238,2023-10-24,2023,10,Tuesday,Morning,1128,Normal,False,False,Uploaded synthetic original
+239,2023-10-24,2023,10,Tuesday,Evening,645,Normal,False,False,Uploaded synthetic original
+240,2023-10-24,2023,10,Tuesday,Night,165,Normal,False,False,Uploaded synthetic original
+241,2023-10-25,2023,10,Wednesday,Morning,888,Rain,False,False,Uploaded synthetic original
+242,2023-10-25,2023,10,Wednesday,Evening,600,Rain,False,False,Uploaded synthetic original
+243,2023-10-25,2023,10,Wednesday,Night,220,Rain,False,False,Uploaded synthetic original
+244,2023-10-26,2023,10,Thursday,Morning,1036,Normal,False,False,Uploaded synthetic original
+245,2023-10-26,2023,10,Thursday,Evening,645,Normal,False,False,Uploaded synthetic original
+246,2023-10-26,2023,10,Thursday,Night,264,Normal,False,False,Uploaded synthetic original
+247,2023-10-27,2023,10,Friday,Morning,906,Rain,False,False,Uploaded synthetic original
+248,2023-10-27,2023,10,Friday,Evening,525,Rain,False,False,Uploaded synthetic original
+249,2023-10-27,2023,10,Friday,Night,198,Rain,False,False,Uploaded synthetic original
+250,2023-10-28,2023,10,Saturday,Morning,795,Extreme Heat,False,False,Uploaded synthetic original
+251,2023-10-28,2023,10,Saturday,Evening,495,Extreme Heat,False,False,Uploaded synthetic original
+252,2023-10-28,2023,10,Saturday,Night,253,Extreme Heat,False,False,Uploaded synthetic original
+253,2023-10-29,2023,10,Sunday,Morning,888,Normal,False,False,Uploaded synthetic original
+254,2023-10-29,2023,10,Sunday,Evening,525,Normal,False,False,Uploaded synthetic original
+255,2023-10-29,2023,10,Sunday,Night,286,Normal,False,False,Uploaded synthetic original
+256,2023-10-30,2023,10,Monday,Morning,1110,Normal,False,False,Uploaded synthetic original
+257,2023-10-30,2023,10,Monday,Evening,570,Normal,False,False,Uploaded synthetic original
+258,2023-10-30,2023,10,Monday,Night,319,Normal,False,False,Uploaded synthetic original
+259,2023-10-31,2023,10,Tuesday,Morning,980,Normal,False,False,Uploaded synthetic original
+260,2023-10-31,2023,10,Tuesday,Evening,660,Normal,False,False,Uploaded synthetic original
+261,2023-10-31,2023,10,Tuesday,Night,264,Normal,False,False,Uploaded synthetic original
+262,2023-11-01,2023,11,Wednesday,Morning,980,Normal,False,False,Uploaded synthetic original
+263,2023-11-01,2023,11,Wednesday,Evening,630,Normal,False,False,Uploaded synthetic original
+264,2023-11-01,2023,11,Wednesday,Night,286,Normal,False,False,Uploaded synthetic original
+265,2023-11-02,2023,11,Thursday,Morning,1054,Normal,False,False,Uploaded synthetic original
+266,2023-11-02,2023,11,Thursday,Evening,705,Normal,False,False,Uploaded synthetic original
+267,2023-11-02,2023,11,Thursday,Night,319,Normal,False,False,Uploaded synthetic original
+268,2023-11-03,2023,11,Friday,Morning,1165,Normal,False,False,Uploaded synthetic original
+269,2023-11-03,2023,11,Friday,Evening,645,Normal,False,False,Uploaded synthetic original
+270,2023-11-03,2023,11,Friday,Night,297,Normal,False,False,Uploaded synthetic original
+271,2023-11-04,2023,11,Saturday,Morning,962,Rain,False,True,Uploaded synthetic original
+272,2023-11-04,2023,11,Saturday,Evening,525,Rain,False,True,Uploaded synthetic original
+273,2023-11-04,2023,11,Saturday,Night,319,Rain,False,True,Uploaded synthetic original
+274,2023-11-05,2023,11,Sunday,Morning,999,Normal,False,False,Uploaded synthetic original
+275,2023-11-05,2023,11,Sunday,Evening,495,Normal,False,False,Uploaded synthetic original
+276,2023-11-05,2023,11,Sunday,Night,319,Normal,False,False,Uploaded synthetic original
+277,2023-11-06,2023,11,Monday,Morning,1036,Extreme Heat,False,False,Uploaded synthetic original
+278,2023-11-06,2023,11,Monday,Evening,705,Extreme Heat,False,False,Uploaded synthetic original
+279,2023-11-06,2023,11,Monday,Night,176,Extreme Heat,False,False,Uploaded synthetic original
+280,2023-11-07,2023,11,Tuesday,Morning,943,Normal,False,False,Uploaded synthetic original
+281,2023-11-07,2023,11,Tuesday,Evening,780,Normal,False,False,Uploaded synthetic original
+282,2023-11-07,2023,11,Tuesday,Night,297,Normal,False,False,Uploaded synthetic original
+283,2023-11-08,2023,11,Wednesday,Morning,906,Normal,True,False,Uploaded synthetic original
+284,2023-11-08,2023,11,Wednesday,Evening,495,Normal,True,False,Uploaded synthetic original
+285,2023-11-08,2023,11,Wednesday,Night,231,Normal,True,False,Uploaded synthetic original
+286,2023-11-09,2023,11,Thursday,Morning,999,Extreme Heat,False,False,Uploaded synthetic original
+287,2023-11-09,2023,11,Thursday,Evening,570,Extreme Heat,False,False,Uploaded synthetic original
+288,2023-11-09,2023,11,Thursday,Night,165,Extreme Heat,False,False,Uploaded synthetic original
+289,2023-11-10,2023,11,Friday,Morning,1036,Normal,False,False,Uploaded synthetic original
+290,2023-11-10,2023,11,Friday,Evening,690,Normal,False,False,Uploaded synthetic original
+291,2023-11-10,2023,11,Friday,Night,275,Normal,False,False,Uploaded synthetic original
+292,2023-11-11,2023,11,Saturday,Morning,814,Extreme Heat,False,False,Uploaded synthetic original
+293,2023-11-11,2023,11,Saturday,Evening,585,Extreme Heat,False,False,Uploaded synthetic original
+294,2023-11-11,2023,11,Saturday,Night,275,Extreme Heat,False,False,Uploaded synthetic original
+295,2023-11-12,2023,11,Sunday,Morning,851,Normal,False,False,Uploaded synthetic original
+296,2023-11-12,2023,11,Sunday,Evening,570,Normal,False,False,Uploaded synthetic original
+297,2023-11-12,2023,11,Sunday,Night,253,Normal,False,False,Uploaded synthetic original
+298,2023-11-13,2023,11,Monday,Morning,1202,Normal,False,False,Uploaded synthetic original
+299,2023-11-13,2023,11,Monday,Evening,660,Normal,False,False,Uploaded synthetic original
+300,2023-11-13,2023,11,Monday,Night,242,Normal,False,False,Uploaded synthetic original
+301,2023-11-14,2023,11,Tuesday,Morning,1091,Normal,False,False,Uploaded synthetic original
+302,2023-11-14,2023,11,Tuesday,Evening,705,Normal,False,False,Uploaded synthetic original
+303,2023-11-14,2023,11,Tuesday,Night,187,Normal,False,False,Uploaded synthetic original
+304,2023-11-15,2023,11,Wednesday,Morning,980,Extreme Heat,False,False,Uploaded synthetic original
+305,2023-11-15,2023,11,Wednesday,Evening,615,Extreme Heat,False,False,Uploaded synthetic original
+306,2023-11-15,2023,11,Wednesday,Night,297,Extreme Heat,False,False,Uploaded synthetic original
+307,2023-11-16,2023,11,Thursday,Morning,1110,Normal,False,False,Uploaded synthetic original
+308,2023-11-16,2023,11,Thursday,Evening,660,Normal,False,False,Uploaded synthetic original
+309,2023-11-16,2023,11,Thursday,Night,231,Normal,False,False,Uploaded synthetic original
+310,2023-11-17,2023,11,Friday,Morning,1258,Normal,False,False,Uploaded synthetic original
+311,2023-11-17,2023,11,Friday,Evening,660,Normal,False,False,Uploaded synthetic original
+312,2023-11-17,2023,11,Friday,Night,242,Normal,False,False,Uploaded synthetic original
+313,2023-11-18,2023,11,Saturday,Morning,851,Extreme Heat,False,False,Uploaded synthetic original
+314,2023-11-18,2023,11,Saturday,Evening,540,Extreme Heat,False,False,Uploaded synthetic original
+315,2023-11-18,2023,11,Saturday,Night,220,Extreme Heat,False,False,Uploaded synthetic original
+316,2023-11-19,2023,11,Sunday,Morning,832,Normal,False,False,Uploaded synthetic original
+317,2023-11-19,2023,11,Sunday,Evening,510,Normal,False,False,Uploaded synthetic original
+318,2023-11-19,2023,11,Sunday,Night,286,Normal,False,False,Uploaded synthetic original
+319,2023-11-20,2023,11,Monday,Morning,869,Rain,False,False,Uploaded synthetic original
+320,2023-11-20,2023,11,Monday,Evening,510,Rain,False,False,Uploaded synthetic original
+321,2023-11-20,2023,11,Monday,Night,220,Rain,False,False,Uploaded synthetic original
+322,2023-11-21,2023,11,Tuesday,Morning,1239,Normal,False,False,Uploaded synthetic original
+323,2023-11-21,2023,11,Tuesday,Evening,705,Normal,False,False,Uploaded synthetic original
+324,2023-11-21,2023,11,Tuesday,Night,286,Normal,False,False,Uploaded synthetic original
+325,2023-11-22,2023,11,Wednesday,Morning,851,Rain,False,False,Uploaded synthetic original
+326,2023-11-22,2023,11,Wednesday,Evening,525,Rain,False,False,Uploaded synthetic original
+327,2023-11-22,2023,11,Wednesday,Night,165,Rain,False,False,Uploaded synthetic original
+328,2023-11-23,2023,11,Thursday,Morning,1073,Normal,False,False,Uploaded synthetic original
+329,2023-11-23,2023,11,Thursday,Evening,630,Normal,False,False,Uploaded synthetic original
+330,2023-11-23,2023,11,Thursday,Night,275,Normal,False,False,Uploaded synthetic original
+331,2023-11-24,2023,11,Friday,Morning,1147,Extreme Heat,False,False,Uploaded synthetic original
+332,2023-11-24,2023,11,Friday,Evening,645,Extreme Heat,False,False,Uploaded synthetic original
+333,2023-11-24,2023,11,Friday,Night,286,Extreme Heat,False,False,Uploaded synthetic original
+334,2023-11-25,2023,11,Saturday,Morning,869,Extreme Heat,False,False,Uploaded synthetic original
+335,2023-11-25,2023,11,Saturday,Evening,510,Extreme Heat,False,False,Uploaded synthetic original
+336,2023-11-25,2023,11,Saturday,Night,231,Extreme Heat,False,False,Uploaded synthetic original
+337,2023-11-26,2023,11,Sunday,Morning,851,Normal,False,False,Uploaded synthetic original
+338,2023-11-26,2023,11,Sunday,Evening,570,Normal,False,False,Uploaded synthetic original
+339,2023-11-26,2023,11,Sunday,Night,242,Normal,False,False,Uploaded synthetic original
+340,2023-11-27,2023,11,Monday,Morning,1017,Extreme Heat,False,False,Uploaded synthetic original
+341,2023-11-27,2023,11,Monday,Evening,570,Extreme Heat,False,False,Uploaded synthetic original
+342,2023-11-27,2023,11,Monday,Night,220,Extreme Heat,False,False,Uploaded synthetic original
+343,2023-11-28,2023,11,Tuesday,Morning,925,Rain,False,False,Uploaded synthetic original
+344,2023-11-28,2023,11,Tuesday,Evening,555,Rain,False,False,Uploaded synthetic original
+345,2023-11-28,2023,11,Tuesday,Night,264,Rain,False,False,Uploaded synthetic original
+346,2023-11-29,2023,11,Wednesday,Morning,1017,Extreme Heat,False,False,Uploaded synthetic original
+347,2023-11-29,2023,11,Wednesday,Evening,645,Extreme Heat,False,False,Uploaded synthetic original
+348,2023-11-29,2023,11,Wednesday,Night,220,Extreme Heat,False,False,Uploaded synthetic original
+349,2023-11-30,2023,11,Thursday,Morning,1535,Normal,False,True,Uploaded synthetic original
+350,2023-11-30,2023,11,Thursday,Evening,765,Normal,False,True,Uploaded synthetic original
+351,2023-11-30,2023,11,Thursday,Night,374,Normal,False,True,Uploaded synthetic original
+352,2023-12-01,2023,12,Friday,Morning,1147,Normal,False,False,Uploaded synthetic original
+353,2023-12-01,2023,12,Friday,Evening,720,Normal,False,False,Uploaded synthetic original
+354,2023-12-01,2023,12,Friday,Night,253,Normal,False,False,Uploaded synthetic original
+355,2023-12-02,2023,12,Saturday,Morning,962,Normal,False,False,Uploaded synthetic original
+356,2023-12-02,2023,12,Saturday,Evening,660,Normal,False,False,Uploaded synthetic original
+357,2023-12-02,2023,12,Saturday,Night,297,Normal,False,False,Uploaded synthetic original
+358,2023-12-03,2023,12,Sunday,Morning,925,Normal,False,False,Uploaded synthetic original
+359,2023-12-03,2023,12,Sunday,Evening,630,Normal,False,False,Uploaded synthetic original
+360,2023-12-03,2023,12,Sunday,Night,341,Normal,False,False,Uploaded synthetic original
+361,2023-12-04,2023,12,Monday,Morning,1036,Rain,False,False,Uploaded synthetic original
+362,2023-12-04,2023,12,Monday,Evening,615,Rain,False,False,Uploaded synthetic original
+363,2023-12-04,2023,12,Monday,Night,242,Rain,False,False,Uploaded synthetic original
+364,2023-12-05,2023,12,Tuesday,Morning,1128,Normal,False,False,Uploaded synthetic original
+365,2023-12-05,2023,12,Tuesday,Evening,720,Normal,False,False,Uploaded synthetic original
+366,2023-12-05,2023,12,Tuesday,Night,297,Normal,False,False,Uploaded synthetic original
+367,2023-12-06,2023,12,Wednesday,Morning,1091,Normal,False,False,Uploaded synthetic original
+368,2023-12-06,2023,12,Wednesday,Evening,720,Normal,False,False,Uploaded synthetic original
+369,2023-12-06,2023,12,Wednesday,Night,297,Normal,False,False,Uploaded synthetic original
+370,2023-12-07,2023,12,Thursday,Morning,1091,Normal,False,False,Uploaded synthetic original
+371,2023-12-07,2023,12,Thursday,Evening,795,Normal,False,False,Uploaded synthetic original
+372,2023-12-07,2023,12,Thursday,Night,198,Normal,False,False,Uploaded synthetic original
+373,2023-12-08,2023,12,Friday,Morning,1165,Normal,False,False,Uploaded synthetic original
+374,2023-12-08,2023,12,Friday,Evening,720,Normal,False,False,Uploaded synthetic original
+375,2023-12-08,2023,12,Friday,Night,242,Normal,False,False,Uploaded synthetic original
+376,2023-12-09,2023,12,Saturday,Morning,795,Rain,False,False,Uploaded synthetic original
+377,2023-12-09,2023,12,Saturday,Evening,495,Rain,False,False,Uploaded synthetic original
+378,2023-12-09,2023,12,Saturday,Night,264,Rain,False,False,Uploaded synthetic original
+379,2023-12-10,2023,12,Sunday,Morning,999,Normal,False,False,Uploaded synthetic original
+380,2023-12-10,2023,12,Sunday,Evening,555,Normal,False,False,Uploaded synthetic original
+381,2023-12-10,2023,12,Sunday,Night,319,Normal,False,False,Uploaded synthetic original
+382,2023-12-11,2023,12,Monday,Morning,1091,Extreme Heat,False,False,Uploaded synthetic original
+383,2023-12-11,2023,12,Monday,Evening,615,Extreme Heat,False,False,Uploaded synthetic original
+384,2023-12-11,2023,12,Monday,Night,286,Extreme Heat,False,False,Uploaded synthetic original
+385,2023-12-12,2023,12,Tuesday,Morning,1091,Normal,False,False,Uploaded synthetic original
+386,2023-12-12,2023,12,Tuesday,Evening,675,Normal,False,False,Uploaded synthetic original
+387,2023-12-12,2023,12,Tuesday,Night,286,Normal,False,False,Uploaded synthetic original
+388,2023-12-13,2023,12,Wednesday,Morning,1128,Normal,False,False,Uploaded synthetic original
+389,2023-12-13,2023,12,Wednesday,Evening,690,Normal,False,False,Uploaded synthetic original
+390,2023-12-13,2023,12,Wednesday,Night,297,Normal,False,False,Uploaded synthetic original
+391,2023-12-14,2023,12,Thursday,Morning,1017,Extreme Heat,False,False,Uploaded synthetic original
+392,2023-12-14,2023,12,Thursday,Evening,630,Extreme Heat,False,False,Uploaded synthetic original
+393,2023-12-14,2023,12,Thursday,Night,209,Extreme Heat,False,False,Uploaded synthetic original
+394,2023-12-15,2023,12,Friday,Morning,1054,Normal,False,False,Uploaded synthetic original
+395,2023-12-15,2023,12,Friday,Evening,780,Normal,False,False,Uploaded synthetic original
+396,2023-12-15,2023,12,Friday,Night,341,Normal,False,False,Uploaded synthetic original
+397,2023-12-16,2023,12,Saturday,Morning,758,Rain,False,False,Uploaded synthetic original
+398,2023-12-16,2023,12,Saturday,Evening,600,Rain,False,False,Uploaded synthetic original
+399,2023-12-16,2023,12,Saturday,Night,253,Rain,False,False,Uploaded synthetic original
+400,2023-12-17,2023,12,Sunday,Morning,906,Extreme Heat,False,False,Uploaded synthetic original
+401,2023-12-17,2023,12,Sunday,Evening,630,Extreme Heat,False,False,Uploaded synthetic original
+402,2023-12-17,2023,12,Sunday,Night,308,Extreme Heat,False,False,Uploaded synthetic original
+403,2023-12-18,2023,12,Monday,Morning,1128,Extreme Heat,False,False,Uploaded synthetic original
+404,2023-12-18,2023,12,Monday,Evening,675,Extreme Heat,False,False,Uploaded synthetic original
+405,2023-12-18,2023,12,Monday,Night,220,Extreme Heat,False,False,Uploaded synthetic original
+406,2023-12-19,2023,12,Tuesday,Morning,1036,Extreme Heat,False,False,Uploaded synthetic original
+407,2023-12-19,2023,12,Tuesday,Evening,705,Extreme Heat,False,False,Uploaded synthetic original
+408,2023-12-19,2023,12,Tuesday,Night,264,Extreme Heat,False,False,Uploaded synthetic original
+409,2023-12-20,2023,12,Wednesday,Morning,1036,Extreme Heat,False,False,Uploaded synthetic original
+410,2023-12-20,2023,12,Wednesday,Evening,660,Extreme Heat,False,False,Uploaded synthetic original
+411,2023-12-20,2023,12,Wednesday,Night,297,Extreme Heat,False,False,Uploaded synthetic original
+412,2023-12-21,2023,12,Thursday,Morning,999,Extreme Heat,False,False,Uploaded synthetic original
+413,2023-12-21,2023,12,Thursday,Evening,660,Extreme Heat,False,False,Uploaded synthetic original
+414,2023-12-21,2023,12,Thursday,Night,308,Extreme Heat,False,False,Uploaded synthetic original
+415,2023-12-22,2023,12,Friday,Morning,1091,Normal,False,False,Uploaded synthetic original
+416,2023-12-22,2023,12,Friday,Evening,780,Normal,False,False,Uploaded synthetic original
+417,2023-12-22,2023,12,Friday,Night,264,Normal,False,False,Uploaded synthetic original
+418,2023-12-23,2023,12,Saturday,Morning,999,Extreme Heat,False,True,Uploaded synthetic original
+419,2023-12-23,2023,12,Saturday,Evening,660,Extreme Heat,False,True,Uploaded synthetic original
+420,2023-12-23,2023,12,Saturday,Night,407,Extreme Heat,False,True,Uploaded synthetic original
+421,2023-12-24,2023,12,Sunday,Morning,1017,Normal,False,False,Uploaded synthetic original
+422,2023-12-24,2023,12,Sunday,Evening,615,Normal,False,False,Uploaded synthetic original
+423,2023-12-24,2023,12,Sunday,Night,363,Normal,False,False,Uploaded synthetic original
+424,2023-12-25,2023,12,Monday,Morning,777,Rain,True,False,Uploaded synthetic original
+425,2023-12-25,2023,12,Monday,Evening,525,Rain,True,False,Uploaded synthetic original
+426,2023-12-25,2023,12,Monday,Night,187,Rain,True,False,Uploaded synthetic original
+427,2023-12-26,2023,12,Tuesday,Morning,1276,Normal,False,False,Uploaded synthetic original
+428,2023-12-26,2023,12,Tuesday,Evening,660,Normal,False,False,Uploaded synthetic original
+429,2023-12-26,2023,12,Tuesday,Night,308,Normal,False,False,Uploaded synthetic original
+430,2023-12-27,2023,12,Wednesday,Morning,1128,Normal,False,False,Uploaded synthetic original
+431,2023-12-27,2023,12,Wednesday,Evening,750,Normal,False,False,Uploaded synthetic original
+432,2023-12-27,2023,12,Wednesday,Night,231,Normal,False,False,Uploaded synthetic original
+433,2023-12-28,2023,12,Thursday,Morning,740,Extreme Heat,True,False,Uploaded synthetic original
+434,2023-12-28,2023,12,Thursday,Evening,555,Extreme Heat,True,False,Uploaded synthetic original
+435,2023-12-28,2023,12,Thursday,Night,176,Extreme Heat,True,False,Uploaded synthetic original
+436,2023-12-29,2023,12,Friday,Morning,851,Normal,True,False,Uploaded synthetic original
+437,2023-12-29,2023,12,Friday,Evening,585,Normal,True,False,Uploaded synthetic original
+438,2023-12-29,2023,12,Friday,Night,220,Normal,True,False,Uploaded synthetic original
+439,2023-12-30,2023,12,Saturday,Morning,1036,Rain,False,True,Uploaded synthetic original
+440,2023-12-30,2023,12,Saturday,Evening,645,Rain,False,True,Uploaded synthetic original
+441,2023-12-30,2023,12,Saturday,Night,352,Rain,False,True,Uploaded synthetic original
+442,2023-12-31,2023,12,Sunday,Morning,814,Extreme Heat,False,False,Uploaded synthetic original
+443,2023-12-31,2023,12,Sunday,Evening,495,Extreme Heat,False,False,Uploaded synthetic original
+444,2023-12-31,2023,12,Sunday,Night,253,Extreme Heat,False,False,Uploaded synthetic original

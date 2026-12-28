@@ -42,7 +42,7 @@ class MediShiftTests(unittest.TestCase):
         self.assertEqual(f["weekly_total"],sum(p["prediction"] for p in f["points"]))
         self.assertEqual(f["validation_days"],21)
         self.assertEqual(len(f["metrics"]),8)
-        self.assertEqual(f["forecast_version"],"2")
+        self.assertEqual(f["forecast_version"],"3")
         self.assertEqual(f["holdout"]["days"],7)
         self.assertEqual(f["holdout"]["model"],f["selected_model"])
         self.assertEqual(sum(m["selected"] for m in f["metrics"]),1)
@@ -216,7 +216,7 @@ class MediShiftTests(unittest.TestCase):
         from app.db import initialize
         initialize()
         with connect() as db:
-            self.assertEqual([v["version"] for v in db.all("SELECT version FROM schema_migrations ORDER BY version")],[1,2,3])
+            self.assertEqual([v["version"] for v in db.all("SELECT version FROM schema_migrations ORDER BY version")],[1,2,3,4])
         self.assertTrue(compute_slot.acquire(blocking=False))
         try:
             r=self.client.post("/api/forecasts",json={})

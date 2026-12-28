@@ -6,7 +6,8 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt && useradd --create-home appuser
 COPY app ./app
 COPY static ./static
-RUN mkdir -p data && chown appuser:appuser data
+COPY datasets ./datasets
+RUN mkdir -p data && python -m app.portfolio_data pretrain && chown -R appuser:appuser data
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/health',timeout=3)"
