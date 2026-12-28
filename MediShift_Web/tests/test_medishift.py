@@ -119,10 +119,10 @@ class MediShiftTests(unittest.TestCase):
         self.api("PATCH","/candidates/"+email+"/status",{"status":"Hired"})
         self.assertTrue(any(s["name"]=="Test Hire" for s in self.api("GET","/staff")))
     def test_07_roles_messages(self):
-        self.api("POST","/users",{"name":"Test Clinician","email":"staff@example.test","password":"Strong-Test-2026","role":"Staff","staff_id":"s01"})
+        self.api("POST","/users",{"name":"Test Clinician","email":"staff@example.test","password":"StrongTest2026","role":"Staff","staff_id":"s01"})
         r=self.api("POST","/messages",{"receiver_email":"staff@example.test","subject":"Test roster","body":"Review schedule."})
         with TestClient(app) as clinician:
-            self.assertEqual(clinician.post("/api/login",json={"email":"staff@example.test","password":"Strong-Test-2026"}).status_code,200)
+            self.assertEqual(clinician.post("/api/login",json={"email":"staff@example.test","password":"StrongTest2026"}).status_code,200)
             self.assertEqual(clinician.get("/api/staff").status_code,403)
             self.assertEqual(clinician.post("/api/rosters",json={"start":TODAY}).status_code,403)
             self.assertEqual(clinician.get("/api/preferences").status_code,200)
@@ -227,7 +227,7 @@ class MediShiftTests(unittest.TestCase):
 
     def test_15_account_lifecycle(self):
         email="rotation@example.test"
-        old="Rotation-Test-2026"; new="New-Rotation-2026"
+        old="RotationTest26"; new="NewRotation2026"
         self.api("POST","/users",{"email":email,"name":"Rotation test","password":old,"role":"Finance"})
         with TestClient(app) as first, TestClient(app) as second:
             for c in (first,second):
@@ -269,7 +269,7 @@ class MediShiftTests(unittest.TestCase):
                 self.assertEqual(reception.get("/api"+path).status_code,403,path)
             # All roles have the minimal internal-message directory, not admin controls.
             self.assertTrue(all(set(x)=={"email","name","role"} for x in reception.get("/api/users").json()))
-            self.assertEqual(reception.post("/api/users",json={"email":"blocked@example.test","name":"Blocked","role":"Admin","password":"Not-Allowed-2026"}).status_code,403)
+            self.assertEqual(reception.post("/api/users",json={"email":"blocked@example.test","name":"Blocked","role":"Admin","password":"NotAllowed2026"}).status_code,403)
             providers=reception.get("/api/appointment-providers").json()
             self.assertTrue(providers)
             self.assertTrue(all(set(x)=={"id","name","role"} and x["role"] in ("Doctor","Nurse") for x in providers))
@@ -314,5 +314,24 @@ class MediShiftTests(unittest.TestCase):
             self.assertEqual(reception.put("/api/appointments/"+aid,json=booking).status_code,409)
             self.assertEqual(reception.patch("/api/appointments/"+aid,json={"status":"Completed"}).status_code,200)
             self.assertEqual(reception.patch("/api/appointments/"+aid,json={"status":"Scheduled"}).status_code,409)
+
+    def test_17_employee_onboarding_and_password_policy(self):
+        base={"name":"Onboarding test","role":"Nurse"}
+        generated=self.api("POST","/employees",base)
+        self.assertTrue(generated["employee_id"].startswith("MS-"))
+        self.assertTrue(8<=len(generated["temporary_password"])<=15)
+        custom=self.api("POST","/employees",{**base,"role":"Doctor","employee_id":"TEST-ID-876","password":"abcdefgh"})
+        self.assertEqual(custom["temporary_password"],"abcdefgh")
+        self.api("POST","/employees",{**base,"employee_id":"TEST-ID-876"},409)
+        for bad in ("1234567","a"*16):
+            self.api("POST","/employees",{**base,"password":bad},422)
+        with TestClient(app) as staff:
+            self.assertEqual(staff.post("/api/login",json={"email":custom["employee_id"],"password":custom["temporary_password"]}).status_code,200)
+            self.assertEqual(staff.get("/api/me").json()["portal"],"doctor")
+            self.assertEqual(staff.post("/api/employees",json=base).status_code,403)
+            self.assertEqual(staff.post("/api/logout",json={}).status_code,200)
+            self.assertEqual(staff.post("/api/login",json={"email":custom["email"],"password":custom["temporary_password"]}).status_code,200)
+        with connect() as db:
+            self.assertNotEqual(db.one("SELECT password_hash FROM user_accounts WHERE email=?",(custom["email"],))["password_hash"],custom["temporary_password"])
 
 if __name__=="__main__":unittest.main()
