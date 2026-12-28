@@ -62,6 +62,18 @@ async def protect(request:Request, call_next):
         origin=request.headers.get("origin")
         allowed=os.getenv("PUBLIC_ORIGIN","").rstrip("/")
         allowed_origins={allowed} if production() else {allowed,str(request.base_url).rstrip("/")}
+        # Codespaces may terminate HTTPS and rewrite Origin/Host to localhost.
+        # Trust that exact proxy pairing only for the private local demo, never production.
+        codespace_name=os.getenv("CODESPACE_NAME", "")
+        forwarding_domain=os.getenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN") or "app.github.dev"
+        if (not production() and DEMO and os.getenv("MEDISHIFT_DEMO")=="1"
+                and os.getenv("CODESPACES")=="true" and codespace_name
+                and os.getenv("COOKIE_SECURE")=="1"
+                and allowed==f"https://{codespace_name}-8000.{forwarding_domain}"
+                and origin=="http://localhost:8000"
+                and request.headers.get("host")=="localhost:8000"
+                and request.headers.get("sec-fetch-site")=="same-origin"):
+            allowed_origins.add(origin)
         if ((origin and origin.rstrip("/") not in allowed_origins)
               or request.headers.get("sec-fetch-site")=="cross-site"
               or (production() and not origin)):
