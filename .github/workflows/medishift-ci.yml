@@ -1,0 +1,92 @@
+name: MediShift Web CI
+on:
+  push:
+    paths: ['MediShift_Web/**', '.github/workflows/medishift-ci.yml']
+  pull_request:
+    paths: ['MediShift_Web/**', '.github/workflows/medishift-ci.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: medishift-ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  OMP_NUM_THREADS: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        db: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: medishift_test
+          POSTGRES_USER: medishift
+          POSTGRES_PASSWORD: ci_only_password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U medishift -d medishift_test"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    defaults:
+      run:
+        working-directory: MediShift_Web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: MediShift_Web/requirements*.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pip check
+      - run: python -m compileall -q app tests scripts run_local.py
+      - name: API, ML, solver and security suite
+        env:
+          TEST_POSTGRES_URL: ${{ matrix.db == 'postgres' && 'postgresql://medishift:ci_only_password@localhost:5432/medishift_test' || '' }}
+        run: python -m unittest discover -s tests -v
+      - if: matrix.db == 'postgres'
+        name: Production PostgreSQL startup
+        env:
+          PGPASSWORD: ci_only_password
+          TEST_PRODUCTION_POSTGRES_URL: postgresql://medishift:ci_only_password@localhost:5432/medishift_production_test
+        run: |
+          psql -h localhost -U medishift -d medishift_test -c 'CREATE DATABASE medishift_production_test;'
+          python tests/smoke_production.py
+      - if: matrix.db == 'sqlite'
+        run: |
+          node --check static/app.js
+          node tests/test_frontend.cjs
+          python tests/smoke_http.py
+      - if: matrix.db == 'sqlite'
+        name: Real Chromium smoke test
+        run: |
+          python -m pip install playwright==1.62.0
+          python -m playwright install --with-deps chromium
+          python tests/smoke_browser.py
+  container:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: MediShift_Web
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t medishift-ci .
+      - name: Container readiness
+        run: |
+          docker run -d --name medishift-ci -p 127.0.0.1:8000:8000 -e MEDISHIFT_DEMO=1 medishift-ci
+          trap 'docker logs medishift-ci; docker rm -f medishift-ci' EXIT
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:8000/health; then exit 0; fi
+            sleep 2
+          done
+          exit 1

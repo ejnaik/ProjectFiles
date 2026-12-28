@@ -1,0 +1,30 @@
+# Example cloud blueprint; review plan availability and pricing before provisioning.
+services:
+  - type: web
+    name: medishift-web
+    runtime: docker
+    rootDir: MediShift_Web
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: medishift-db
+          property: connectionString
+      - key: MEDISHIFT_ENV
+        value: production
+      - key: MEDISHIFT_DEMO
+        value: "0"
+      - key: COOKIE_SECURE
+        value: "1"
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: PUBLIC_ORIGIN
+        sync: false
+databases:
+  - name: medishift-db
+    databaseName: medishift
+    user: medishift
