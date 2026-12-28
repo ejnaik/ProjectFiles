@@ -10,4 +10,4 @@ RUN mkdir -p data && chown appuser:appuser data
 USER appuser
 EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('PORT','8000')+'/health',timeout=3)"
-CMD ["sh","-c","exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --limit-concurrency 64 --timeout-keep-alive 5 --timeout-graceful-shutdown 30"]
+CMD ["sh","-c","export PUBLIC_ORIGIN=\"${PUBLIC_ORIGIN:-${RENDER_EXTERNAL_URL:-}}\"; exec uvicorn app.main:app --host 0.0.0.0 --port \"${PORT:-8000}\" --limit-concurrency 64 --timeout-keep-alive 5 --timeout-graceful-shutdown 30"]
