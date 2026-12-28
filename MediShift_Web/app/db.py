@@ -165,6 +165,11 @@ def initialize():
         portfolio_password = os.getenv("PORTFOLIO_ACCOUNTS_PASSWORD", "")
         if portfolio_password and not DEMO:
             provision_portfolio_accounts(db, hash_password, portfolio_password)
+        if db.one("SELECT key FROM operational_state WHERE key=?", ("portfolio_accounts_seeded_v1",)):
+            emails = [prefix+"@medishift.example" for prefix in
+                      ("operations","reception","hr","finance","doctor","nurse","pharmacy","lab")]
+            count = db.one("SELECT count(*) AS n FROM user_accounts WHERE active=1 AND email IN (?,?,?,?,?,?,?,?)", emails)["n"]
+            logging.getLogger("uvicorn.error").info("Portfolio accounts ready: %d/8 active.", count)
         if DEMO and not db.one("SELECT key FROM operational_state WHERE key=?",("demo_seeded",)):
             seed(db)
             db.execute("INSERT INTO operational_state VALUES (?,?)",("demo_seeded","true"))
@@ -174,7 +179,7 @@ def initialize():
 
 def provision_portfolio_accounts(db, hash_password, password):
     """Provision eight demo identities once, only in an unused non-demo workspace."""
-    logger = logging.getLogger("medishift")
+    logger = logging.getLogger("uvicorn.error")
     key = "portfolio_accounts_seeded_v1"
     if db.one("SELECT key FROM operational_state WHERE key=?", (key,)):
         return
