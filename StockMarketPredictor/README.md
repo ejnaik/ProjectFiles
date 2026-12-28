@@ -3,6 +3,15 @@
 
 FinIntel combines a trained financial topic classifier, next-session research forecasts, risk monitoring, chronological validation, persistent Chroma retrieval, and a conversational financial research assistant. The chatbot uses **LangChain's tool-calling and streaming APIs**, never LangGraph. It runs locally without a key using deterministic analytical answers; with a valid new OpenAI key it streams conversational LLM responses.
 
+## Live Demo
+
+**[Launch FinIntel AI — Research Assistant](https://finintel-ai-qsdh.onrender.com/)**
+
+- [Forecasting Dashboard](https://finintel-ai-qsdh.onrender.com/forecasts)
+- [Interactive API Documentation](https://finintel-ai-qsdh.onrender.com/docs)
+
+Hosted on Render's free plan in local (deterministic) mode. The first request may take longer after inactivity. This is an unauthenticated portfolio demo; use sample or non-sensitive data only.
+
 ## Quick start (Python 3.12 recommended)
 
 PowerShell:
@@ -172,7 +181,7 @@ Streaming events: status, delta (remote model draft, when enabled), final (verif
 docker build -t finintel-ai:4.0 .
 docker run --rm --env-file .env -p 127.0.0.1:8000:8000 finintel-ai:4.0
 ```
-The Dockerfile is prepared with non-root execution, DB initialization and a healthcheck. Persistent SQL and Chroma volumes, authenticated reverse proxy/HTTPS, secret manager, resource quotas and monitoring are needed for production. Container build, remote API calls and actual cloud deployment were not executed during this upgrade.
+The Dockerfile is prepared with non-root execution, DB initialization and a healthcheck. Persistent SQL and Chroma volumes, authenticated reverse proxy/HTTPS, secret manager, resource quotas and monitoring are needed for production. A free-tier Render demo is now available (see Live Demo above); it is not a production deployment. Full remote LLM access requires securely configured credentials and appropriate access controls.
 
 ## Tests
 ```bash
