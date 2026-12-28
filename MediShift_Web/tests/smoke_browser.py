@@ -91,8 +91,8 @@ def main():
                     switch("admin","Administration overview")
                     page.locator('[data-page="security"]').click()
                     page.locator('[name="current_password"]').fill("DemoShift!2026")
-                    page.locator('[name="new_password"]').fill("Changed-Password-Test-2026")
-                    page.locator('[name="confirm_password"]').fill("Changed-Password-Test-2026")
+                    page.locator('[name="new_password"]').fill("ChangedPass2026")
+                    page.locator('[name="confirm_password"]').fill("ChangedPass2026")
                     page.get_by_role("button",name="Change password").click()
                     expect(page.get_by_role("heading",name="Welcome back")).to_be_visible(timeout=30_000)
                     assert not errors,errors
