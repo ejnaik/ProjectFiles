@@ -1,8 +1,12 @@
-# MediShift — Workforce Intelligence Web Application (v1.5.0)
+# MediShift — Workforce Intelligence Web Application (v1.6.0)
+
+**Live application:** [https://medishift-web-s5t4.onrender.com](https://medishift-web-s5t4.onrender.com)
 
 An independently rewritten HTML web application based on the supplied MediShift v7 Android project. The browser presents real data from a Python backend; no random-number forecast, client-only database, or hard-coded solver result is used.
 
 **Purpose:** a portfolio-grade hospital workforce planning prototype. It is not a clinically validated staffing system, electronic health record, or production-certified healthcare product. Do not enter identifiable patient information. All built-in examples are synthetic.
+
+**Release 1.6:** Employee onboarding with generated IDs and temporary passwords, employee ID or email sign-in, eight hosted portfolio role accounts, and an 8–15 character new-password policy.
 
 **Release 1.5:** Nine personalized role portals, server-scoped clinical schedules and appointments, reception bookings with assigned nurses and check-in, and a non-destructive schema migration. Includes the Codespaces login fix.
 
@@ -127,7 +131,7 @@ Knapsack: maximize sum(utility[r] * count[r]) subject to sum(hours[r] * count[r]
 
 Local startup uses SQLite. For PostgreSQL, Docker Compose and a cloud deployment example, read [docs/CLOUD_DEPLOYMENT.md](docs/CLOUD_DEPLOYMENT.md). Schema is in `app/db.py`; see [docs/DATABASE.md](docs/DATABASE.md) for table purposes and SQL examples.
 
-The cloud blueprint is an example configuration, not a deployed service. No paid resources or cloud accounts were provisioned. A production environment needs an external PostgreSQL connection, demo disabled, configured administrative secrets, and HTTPS.
+The cloud blueprint has been deployed to Render using a free Docker web service and managed PostgreSQL 16 in Singapore. The free database expires after 30 days, and the web service may experience cold starts. Access the [live application](https://medishift-web-s5t4.onrender.com). A production environment needs an external PostgreSQL connection, demo disabled, configured administrative secrets, and HTTPS.
 
 ## 7. Tests and verification
 
