@@ -3,7 +3,7 @@ from threading import BoundedSemaphore
 from time import perf_counter
 from datetime import date,timedelta,time,datetime,timezone
 from typing import Literal
-import os,json,hashlib,logging,sqlite3
+import os,json,hashlib,logging,sqlite3,secrets,re
 from fastapi import FastAPI, Depends, HTTPException, Request, Response
 from fastapi.responses import FileResponse,JSONResponse
 from fastapi.exceptions import RequestValidationError
@@ -28,7 +28,7 @@ async def lifespan(app):
     initialize()
     yield
 
-app=FastAPI(title="MediShift",version="1.5.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url="/openapi.json" if DEMO else None)
+app=FastAPI(title="MediShift",version="1.6.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url="/openapi.json" if DEMO else None)
 app.mount("/static",StaticFiles(directory=ROOT/"static"),name="static")
 app.add_middleware(RequestBodyLimit)
 
@@ -124,16 +124,23 @@ class Login(BaseModel):
     password:str=Field(min_length=1,max_length=256)
 @app.post("/api/login")
 def login(p:Login,response:Response):
-    email=p.email.strip().lower()
-    bucket=hashlib.sha256(email.encode()).hexdigest()
+    identifier=p.email.strip()
     denied=False
     with connect(write=True) as db:
+        # Employee ID and email aliases share a single account throttle.
+        match=db.one("""SELECT u.email FROM user_accounts u LEFT JOIN staff_profiles p ON p.id=u.staff_id
+                        WHERE u.email=?""" if "@" in identifier else
+                     """SELECT u.email FROM user_accounts u JOIN staff_profiles p ON p.id=u.staff_id
+                        WHERE p.employee_id=? AND u.role='Staff'""",
+                     (identifier.lower() if "@" in identifier else identifier,))
+        email=match["email"] if match else identifier.lower()
+        bucket=hashlib.sha256(email.encode()).hexdigest()
         timestamp=now()
         db.execute("DELETE FROM login_attempts WHERE retry_at<=?",(timestamp,))
         attempt=db.one("SELECT failures,retry_at FROM login_attempts WHERE bucket=?",(bucket,))
         if attempt and attempt["failures"]>=5:raise HTTPException(429,"Too many attempts. Try again in 15 minutes.")
         u=db.one("""SELECT u.*,p.role AS staff_role FROM user_accounts u LEFT JOIN staff_profiles p ON p.id=u.staff_id
-                    WHERE u.email=? AND u.active=1 AND (u.role!='Staff' OR p.active=1)""",(email,))
+                    WHERE u.email=? AND u.active=1 AND (u.role!='Staff' OR p.active=1)""",(email,)) if match else None
         # Use a fixed dummy hash to perform the same expensive operation for unknown accounts.
         valid=verify_password(p.password,u["password_hash"] if u else "00000000000000000000000000000000:"+"0"*64)
         if not u or not valid:
@@ -144,7 +151,7 @@ def login(p:Login,response:Response):
             db.execute("DELETE FROM login_attempts WHERE bucket=?",(bucket,))
             token=create_session(db,u["email"])
             db.audit(u["email"],"login","session")
-    if denied:raise HTTPException(401,"Invalid email or password.")
+    if denied:raise HTTPException(401,"Invalid email, employee ID or password.")
     response.set_cookie("medishift_session",token,httponly=True,secure=os.getenv("COOKIE_SECURE","1" if POSTGRES else "0")=="1",samesite="strict",max_age=43200,path="/")
     return profile_view({k:u[k] for k in ("name","email","role","staff_id","staff_role")})
 @app.post("/api/logout")
@@ -166,6 +173,32 @@ class Staff(BaseModel):
     shift_preference:Literal["None","Morning","Evening","Night"]="None"
     max_shifts:int=Field(5,ge=1,le=7)
     active:bool=True
+class EmployeeOnboard(BaseModel):
+    name: str = Field(min_length=1,max_length=120)
+    role: Role
+    employee_id: str | None = Field(None,min_length=3,max_length=40)
+    password: str | None = Field(None,min_length=8,max_length=15)
+    skill_level: Literal["Senior","Junior"] = "Junior"
+
+@app.post("/api/employees")
+def employee_add(p:EmployeeOnboard,user=User):
+    permit(user)
+    employee_id=p.employee_id.strip() if p.employee_id else "MS-"+uid()[:10].upper()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{3,40}",employee_id):
+        raise HTTPException(422,"Employee ID must be 3–40 letters, numbers, hyphens or underscores.")
+    email=employee_id.lower()+"@medishift.example"
+    password=p.password if p.password is not None else secrets.token_urlsafe(9)
+    sid=uid()
+    with connect(write=True) as db:
+        db.execute("INSERT INTO staff_profiles VALUES (?,?,?,?,?,?,?,?,?)",
+                   (sid,p.name,employee_id,p.role,p.skill_level,"None","None",5,1))
+        db.execute("INSERT INTO user_accounts VALUES (?,?,?,?,?,?)",
+                   (email,p.name,hash_password(password),"Staff",sid,1))
+        db.audit(user["email"],"create_staff",sid)
+        db.audit(user["email"],"account_create",email)
+    # A one-time response to the authorized administrator, never stored or audited in plaintext.
+    return {"id":sid,"employee_id":employee_id,"email":email,"temporary_password":password}
+
 class Pref(BaseModel):
     day_off:Literal["None","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]="None"
     shift_preference:Literal["None","Morning","Evening","Night"]="None"
@@ -587,7 +620,7 @@ def candidate_pay(email:str,p:Compensation,user=User):
 class Account(BaseModel):
     email:str=Field(min_length=3,max_length=254)
     name:str=Field(min_length=1,max_length=120)
-    password:str=Field(min_length=12,max_length=256)
+    password:str=Field(min_length=8,max_length=15)
     role:Access
     staff_id:str|None=None
 @app.get("/api/users")
@@ -606,7 +639,7 @@ def users_add(p:Account,user=User):
     return {"ok":True}
 class PasswordChange(BaseModel):
     current_password: str = Field(min_length=1,max_length=256)
-    new_password: str = Field(min_length=12,max_length=256)
+    new_password: str = Field(min_length=8,max_length=15)
 
 @app.post("/api/account/password")
 def change_password(p:PasswordChange,response:Response,user=User):
