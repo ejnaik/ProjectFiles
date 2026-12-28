@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS final_roster (
 CREATE TABLE IF NOT EXISTS appointments (
  id TEXT PRIMARY KEY, patient_ref TEXT NOT NULL, day TEXT NOT NULL, time_slot TEXT NOT NULL,
  doctor_id TEXT NOT NULL REFERENCES staff_profiles(id), type TEXT NOT NULL, status TEXT NOT NULL,
+ nurse_id TEXT REFERENCES staff_profiles(id),
  UNIQUE(doctor_id,day,time_slot));
 CREATE TABLE IF NOT EXISTS candidates (
  email TEXT PRIMARY KEY, name TEXT NOT NULL, role TEXT NOT NULL, seniority TEXT NOT NULL,
@@ -57,3 +58,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS ix_user_staff_unique ON user_accounts(staff_id
 CREATE INDEX IF NOT EXISTS ix_roster_staff ON final_roster(staff_id,day);
 CREATE INDEX IF NOT EXISTS ix_forecast_created ON forecast_runs(created_at);
 CREATE INDEX IF NOT EXISTS ix_audit_created ON audit_log(created_at);
+
+-- Release 1.5: additional appointment indexes (final schema).
+CREATE UNIQUE INDEX IF NOT EXISTS ix_appointment_nurse_slot ON appointments(nurse_id,day,time_slot) WHERE nurse_id IS NOT NULL;
+CREATE INDEX IF NOT EXISTS ix_appointment_doctor_day ON appointments(doctor_id,day);

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "MediShift",
-    "version": "1.4.0"
+    "version": "1.5.0"
   },
   "paths": {
     "/health": {
@@ -638,6 +638,22 @@
         }
       }
     },
+    "/api/appointment-providers": {
+      "get": {
+        "summary": "Appointment Providers",
+        "operationId": "appointment_providers_api_appointment_providers_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/appointments": {
       "get": {
         "summary": "Appt List",
@@ -689,6 +705,51 @@
       }
     },
     "/api/appointments/{aid}": {
+      "put": {
+        "summary": "Appt Edit",
+        "operationId": "appt_edit_api_appointments__aid__put",
+        "parameters": [
+          {
+            "name": "aid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Aid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Appointment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
       "patch": {
         "summary": "Appt Update",
         "operationId": "appt_update_api_appointments__aid__patch",
@@ -729,6 +790,67 @@
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/my-schedule": {
+      "get": {
+        "summary": "My Schedule",
+        "operationId": "my_schedule_api_my_schedule_get",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Start"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal": {
+      "get": {
+        "summary": "Portal",
+        "operationId": "portal_api_portal_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
               }
             }
           }
@@ -1222,6 +1344,17 @@
             "type": "string",
             "title": "Doctor Id"
           },
+          "nurse_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nurse Id"
+          },
           "type": {
             "type": "string",
             "maxLength": 80,
@@ -1245,6 +1378,7 @@
             "type": "string",
             "enum": [
               "Scheduled",
+              "Checked in",
               "Completed",
               "Cancelled"
             ],

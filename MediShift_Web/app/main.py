@@ -11,8 +11,8 @@ from .config import production
 from .middleware import RequestBodyLimit
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel,Field
-from .db import ROOT, DEMO, POSTGRES, ROLES, SHIFTS, connect, initialize, uid, now, dump
-from .security import current_user,permit,hash_password,verify_password,create_session,token_hash
+from .db import ROOT, DEMO, POSTGRES, ROLES, SHIFTS, DEMO_ACCOUNTS, connect, initialize, uid, now, dump
+from .security import current_user,permit,hash_password,verify_password,create_session,token_hash,profile_view
 from .ml import FORECAST_VERSION, forecast
 from .optimizer import benchmark_rosters,solve_roster,workforce_plan
 
@@ -28,7 +28,7 @@ async def lifespan(app):
     initialize()
     yield
 
-app=FastAPI(title="MediShift",version="1.4.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url="/openapi.json" if DEMO else None)
+app=FastAPI(title="MediShift",version="1.5.0",lifespan=lifespan,docs_url=None,redoc_url=None,openapi_url="/openapi.json" if DEMO else None)
 app.mount("/static",StaticFiles(directory=ROOT/"static"),name="static")
 app.add_middleware(RequestBodyLimit)
 
@@ -108,7 +108,17 @@ def health():
         return {"status":"ok","database":"postgresql" if POSTGRES else "sqlite"}
     except Exception: raise HTTPException(503,"Database unavailable.")
 @app.get("/api/config")
-def config(): return {"demo":DEMO,"roles":ROLES,"shifts":SHIFTS,"today":date.today().isoformat()}
+def config():
+    result={"demo":DEMO,"roles":ROLES,"shifts":SHIFTS,"today":date.today().isoformat()}
+    if DEMO:
+        with connect() as db:
+            active={r["email"]:r for r in db.all("""SELECT u.email,u.role,u.staff_id,p.role AS staff_role
+                         FROM user_accounts u LEFT JOIN staff_profiles p ON p.id=u.staff_id
+                         WHERE u.active=1 AND (u.role!='Staff' OR p.active=1)""")}
+        result["demo_accounts"]=[{"email":email,"label":label} for email,_,role,sid,label in DEMO_ACCOUNTS
+            if email in active and active[email]["role"]==role and active[email]["staff_id"]==sid
+            and (role!="Staff" or active[email]["staff_role"]==("Lab Tech" if label=="Lab Technician" else label))]
+    return result
 class Login(BaseModel):
     email:str=Field(min_length=3,max_length=254)
     password:str=Field(min_length=1,max_length=256)
@@ -122,7 +132,8 @@ def login(p:Login,response:Response):
         db.execute("DELETE FROM login_attempts WHERE retry_at<=?",(timestamp,))
         attempt=db.one("SELECT failures,retry_at FROM login_attempts WHERE bucket=?",(bucket,))
         if attempt and attempt["failures"]>=5:raise HTTPException(429,"Too many attempts. Try again in 15 minutes.")
-        u=db.one("SELECT * FROM user_accounts u WHERE email=? AND active=1 AND (u.role!='Staff' OR EXISTS (SELECT 1 FROM staff_profiles p WHERE p.id=u.staff_id AND p.active=1))",(email,))
+        u=db.one("""SELECT u.*,p.role AS staff_role FROM user_accounts u LEFT JOIN staff_profiles p ON p.id=u.staff_id
+                    WHERE u.email=? AND u.active=1 AND (u.role!='Staff' OR p.active=1)""",(email,))
         # Use a fixed dummy hash to perform the same expensive operation for unknown accounts.
         valid=verify_password(p.password,u["password_hash"] if u else "00000000000000000000000000000000:"+"0"*64)
         if not u or not valid:
@@ -135,7 +146,7 @@ def login(p:Login,response:Response):
             db.audit(u["email"],"login","session")
     if denied:raise HTTPException(401,"Invalid email or password.")
     response.set_cookie("medishift_session",token,httponly=True,secure=os.getenv("COOKIE_SECURE","1" if POSTGRES else "0")=="1",samesite="strict",max_age=43200,path="/")
-    return {k:u[k] for k in ("name","email","role","staff_id")}
+    return profile_view({k:u[k] for k in ("name","email","role","staff_id","staff_role")})
 @app.post("/api/logout")
 def logout(request:Request,response:Response):
     token=request.cookies.get("medishift_session")
@@ -160,7 +171,7 @@ class Pref(BaseModel):
     shift_preference:Literal["None","Morning","Evening","Night"]="None"
 @app.get("/api/staff")
 def staff_list(user=User):
-    permit(user,*OP,"HR","Reception","Finance")
+    permit(user,*OP,"HR")
     with connect() as db: return db.all("SELECT * FROM staff_profiles ORDER BY role,name")
 @app.post("/api/staff")
 def staff_add(p:Staff,user=User):
@@ -187,11 +198,11 @@ def staff_update(sid:str,p:Staff,user=User):
     return {"ok":True}
 @app.get("/api/preferences")
 def pref_get(user=User):
-    if not user["staff_id"]: raise HTTPException(404,"No linked staff profile.")
+    if user["role"]!="Staff" or not user["staff_id"]: raise HTTPException(403,"A linked clinical staff account is required.")
     with connect() as db: return db.one("SELECT day_off,shift_preference FROM staff_profiles WHERE id=?",(user["staff_id"],))
 @app.put("/api/preferences")
 def pref_set(p:Pref,user=User):
-    if not user["staff_id"]: raise HTTPException(404,"No linked staff profile.")
+    if user["role"]!="Staff" or not user["staff_id"]: raise HTTPException(403,"A linked clinical staff account is required.")
     with connect(write=True) as db:
         db.execute("UPDATE staff_profiles SET day_off=?,shift_preference=? WHERE id=?",(p.day_off,p.shift_preference,user["staff_id"]))
         db.audit(user["email"],"preferences",user["staff_id"])
@@ -336,13 +347,15 @@ def roster_list(user=User):
         if user["role"] in ("Admin",*OP):
             records=db.all("SELECT id,start_day,end_day,status,created_at,result FROM roster_runs ORDER BY created_at DESC,id DESC LIMIT 50")
         else:
+            if user["role"]!="Staff" or not user["staff_id"]:raise HTTPException(403,"A linked clinical staff account is required.")
             records=db.all("SELECT DISTINCT r.id,r.start_day,r.end_day,r.status,r.created_at,r.result FROM roster_runs r JOIN final_roster f ON f.run_id=r.id WHERE r.status='Published' AND f.staff_id=? ORDER BY r.created_at DESC LIMIT 50",(user["staff_id"],))
     items = []
     for r in records:
         data = json.loads(r["result"])
-        items.append({**{k: v for k, v in r.items() if k != "result"},
-                      "coverage_pct": data["coverage_pct"],
-                      "solver_name": data.get("solver_name", "Legacy SciPy MILP")})
+        record={k: v for k, v in r.items() if k != "result"}
+        if user["role"] in ("Admin",*OP):
+            record.update(coverage_pct=data["coverage_pct"],solver_name=data.get("solver_name","Legacy SciPy MILP"))
+        items.append(record)
     return items
 @app.get("/api/rosters/{rid}")
 def roster_detail(rid:str,user=User):
@@ -351,7 +364,7 @@ def roster_detail(rid:str,user=User):
         if not r: raise HTTPException(404,"Roster not found.")
         data=json.loads(r["result"])
         if user["role"] not in ("Admin",*OP):
-            if r["status"]!="Published" or not user["staff_id"]:raise HTTPException(403,"Not accessible.")
+            if user["role"]!="Staff" or r["status"]!="Published" or not user["staff_id"]:raise HTTPException(403,"Not accessible.")
             personal=[a for a in data["assignments"] if a["staff_id"]==user["staff_id"]]
             if not personal:raise HTTPException(403,"Not accessible.")
             data={"assignments":personal}
@@ -411,33 +424,120 @@ class Appointment(BaseModel):
     day:date
     time_slot:time
     doctor_id:str
+    nurse_id:str|None=None
     type:str=Field(min_length=1,max_length=80)
 class AppointmentStatus(BaseModel):
-    status:Literal["Scheduled","Completed","Cancelled"]
-@app.get("/api/appointments")
-def appt_list(user=User):
+    status:Literal["Scheduled","Checked in","Completed","Cancelled"]
+
+APPT_MANAGERS=("Admin",*OP,"Reception")
+APPT_SELECT="""SELECT a.*,d.name AS doctor_name,n.name AS nurse_name FROM appointments a
+               JOIN staff_profiles d ON d.id=a.doctor_id LEFT JOIN staff_profiles n ON n.id=a.nurse_id"""
+def appointment_scope(user):
+    if user["role"] in APPT_MANAGERS: return "",()
+    if user["staff_id"] and user["role"]=="Staff" and user["staff_role"] in ("Doctor","Nurse"):
+        return (" WHERE a.doctor_id=?" if user["staff_role"]=="Doctor" else " WHERE a.nurse_id=?"),(user["staff_id"],)
+    raise HTTPException(403,"Appointments are available only to reception, authorized planners and assigned clinicians.")
+
+def appointment_rows(db,user):
+    where,params=appointment_scope(user)
+    return db.all(APPT_SELECT+where+" ORDER BY a.day DESC,a.time_slot,a.id",params)
+
+def validate_providers(db,p):
+    if not db.one("SELECT id FROM staff_profiles WHERE id=? AND role='Doctor' AND active=1",(p.doctor_id,)):
+        raise HTTPException(422,"Select an active doctor.")
+    if p.nurse_id and not db.one("SELECT id FROM staff_profiles WHERE id=? AND role='Nurse' AND active=1",(p.nurse_id,)):
+        raise HTTPException(422,"Select an active nurse.")
+
+@app.get("/api/appointment-providers")
+def appointment_providers(user=User):
     permit(user,*OP,"Reception")
     with connect() as db:
-        return db.all("SELECT a.*,s.name AS doctor_name FROM appointments a JOIN staff_profiles s ON s.id=a.doctor_id ORDER BY a.day DESC,a.time_slot")
+        return db.all("SELECT id,name,role FROM staff_profiles WHERE active=1 AND role IN ('Doctor','Nurse') ORDER BY role,name")
+
+@app.get("/api/appointments")
+def appt_list(user=User):
+    with connect() as db: return appointment_rows(db,user)
+
 @app.post("/api/appointments")
 def appt_add(p:Appointment,user=User):
     permit(user,*OP,"Reception")
     aid=uid()
     with connect(write=True) as db:
-        if not db.one("SELECT id FROM staff_profiles WHERE id=? AND role='Doctor' AND active=1",(p.doctor_id,)):raise HTTPException(422,"Select an active doctor.")
-        db.execute("INSERT INTO appointments VALUES (?,?,?,?,?,?,?)",(aid,p.patient_ref,p.day.isoformat(),p.time_slot.strftime("%H:%M"),p.doctor_id,p.type,"Scheduled"))
+        validate_providers(db,p)
+        db.execute("""INSERT INTO appointments (id,patient_ref,day,time_slot,doctor_id,type,status,nurse_id)
+                       VALUES (?,?,?,?,?,?,?,?)""",
+                   (aid,p.patient_ref,p.day.isoformat(),p.time_slot.strftime("%H:%M"),p.doctor_id,p.type,"Scheduled",p.nurse_id or None))
         db.audit(user["email"],"appointment_create",aid)
     return {"id":aid}
+
+@app.put("/api/appointments/{aid}")
+def appt_edit(aid:str,p:Appointment,user=User):
+    permit(user,*OP,"Reception")
+    with connect(write=True) as db:
+        old=db.one("SELECT status FROM appointments WHERE id=?",(aid,))
+        if not old:raise HTTPException(404,"Appointment not found.")
+        if old["status"]!="Scheduled":raise HTTPException(409,"Only scheduled visits can be rescheduled or reassigned.")
+        validate_providers(db,p)
+        db.execute("""UPDATE appointments SET patient_ref=?,day=?,time_slot=?,doctor_id=?,type=?,nurse_id=? WHERE id=?""",
+                   (p.patient_ref,p.day.isoformat(),p.time_slot.strftime("%H:%M"),p.doctor_id,p.type,p.nurse_id or None,aid))
+        db.audit(user["email"],"appointment_edit",aid)
+    return {"ok":True}
+
 @app.patch("/api/appointments/{aid}")
 def appt_update(aid:str,p:AppointmentStatus,user=User):
     permit(user,*OP,"Reception")
     with connect(write=True) as db:
         old=db.one("SELECT status FROM appointments WHERE id=?",(aid,))
         if not old:raise HTTPException(404,"Appointment not found.")
-        if old["status"]!="Scheduled" and old["status"]!=p.status:raise HTTPException(409,"Completed or cancelled visits are terminal.")
+        allowed={"Scheduled":{"Checked in","Completed","Cancelled"},"Checked in":{"Completed","Cancelled"}}
+        if p.status!=old["status"] and p.status not in allowed.get(old["status"],set()):
+            raise HTTPException(409,"Invalid visit status transition.")
         db.execute("UPDATE appointments SET status=? WHERE id=?",(p.status,aid))
         db.audit(user["email"],"appointment_status",aid)
     return {"ok":True}
+
+def personal_shifts(db,user,start,end):
+    if user["role"]!="Staff" or not user["staff_id"]:
+        raise HTTPException(403,"A linked clinical staff account is required.")
+    return db.all("""SELECT f.day,f.shift,r.id AS roster_id FROM final_roster f
+                   JOIN roster_runs r ON r.id=f.run_id WHERE r.status='Published'
+                   AND f.staff_id=? AND f.day BETWEEN ? AND ? ORDER BY f.day,f.shift""",
+                  (user["staff_id"],start.isoformat(),end.isoformat()))
+
+@app.get("/api/my-schedule")
+def my_schedule(start:date|None=None,user=User):
+    start=start or date.today()
+    end=start+timedelta(days=6)
+    with connect() as db:
+        return {"start_day":start.isoformat(),"end_day":end.isoformat(),"assignments":personal_shifts(db,user,start,end)}
+
+@app.get("/api/portal")
+def portal(user=User):
+    today=date.today()
+    with connect() as db:
+        result={"user":user,"today":today.isoformat(),"unread":db.one(
+            "SELECT COUNT(*) AS n FROM emails WHERE receiver_email=? AND is_read=0",(user["email"],))["n"]}
+        if user["role"]=="Staff":
+            result["profile"]=db.one("""SELECT employee_id,role,skill_level,day_off,shift_preference,max_shifts
+                                        FROM staff_profiles WHERE id=?""",(user["staff_id"],))
+            result["shifts"]=personal_shifts(db,user,today,today+timedelta(days=13))
+            if user["staff_role"] in ("Doctor","Nurse"):
+                where,params=appointment_scope(user)
+                result["appointments"]=db.all(APPT_SELECT+where+" AND a.day>=? AND a.day<=? ORDER BY a.day,a.time_slot LIMIT 100",
+                                                (*params,today.isoformat(),(today+timedelta(days=13)).isoformat()))
+        elif user["role"]=="Reception":
+            result["visits"]=db.all(APPT_SELECT+" WHERE a.day=? ORDER BY a.time_slot,a.id",(today.isoformat(),))
+            result["upcoming"]=db.one("SELECT COUNT(*) AS n FROM appointments WHERE day>? AND status='Scheduled'",(today.isoformat(),))["n"]
+            result["providers"]=db.all("SELECT role,COUNT(*) AS count FROM staff_profiles WHERE active=1 AND role IN ('Doctor','Nurse') GROUP BY role")
+        elif user["role"]=="HR":
+            result["staff"]=db.all("SELECT role,COUNT(*) AS count FROM staff_profiles WHERE active=1 GROUP BY role")
+            result["pipeline"]=db.all("SELECT status,COUNT(*) AS count FROM candidates GROUP BY status")
+        elif user["role"]=="Finance":
+            result["pipeline"]=db.all("SELECT status,COUNT(*) AS count FROM candidates WHERE status IN ('Shortlisted','Compensation approved','Hired') GROUP BY status")
+            row=db.one("SELECT value FROM operational_state WHERE key='workforce_plan'")
+            result["plan"]=json.loads(row["value"]) if row else None
+        return result
+
 class Candidate(BaseModel):
     email:str=Field(min_length=3,max_length=254)
     name:str=Field(min_length=1,max_length=120)
@@ -498,7 +598,7 @@ def users(user=User):
 @app.post("/api/users")
 def users_add(p:Account,user=User):
     permit(user)
-    if "@" not in p.email or (p.role=="Staff" and not p.staff_id):raise HTTPException(422,"Email and linked staff profile are required for staff accounts.")
+    if "@" not in p.email or (p.role=="Staff") != bool(p.staff_id):raise HTTPException(422,"A valid email is required; only Staff accounts must link to an active staff profile.")
     with connect(write=True) as db:
         if p.staff_id and (not db.one("SELECT id FROM staff_profiles WHERE id=? AND active=1",(p.staff_id,)) or db.one("SELECT email FROM user_accounts WHERE staff_id=?",(p.staff_id,))):raise HTTPException(422,"Select an active, unlinked staff member.")
         db.execute("INSERT INTO user_accounts VALUES (?,?,?,?,?,?)",(p.email.strip().lower(),p.name,hash_password(p.password),p.role,p.staff_id,1))

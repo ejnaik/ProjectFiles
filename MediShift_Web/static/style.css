@@ -136,3 +136,50 @@ main{padding:18px 13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}
 }
 
+
+/* Each authenticated portal has its own semantic theme and workspace layout. */
+#workspace{background:var(--bg);color:var(--ink);min-height:100vh;--hero:var(--nav);--hero2:var(--teal);--tint:#e8f3ef}
+#workspace[data-portal="admin"]{--nav:#1a3045;--teal:#285b85;--hero:#203b56;--hero2:#346d9a;--bg:#f3f6fa;--tint:#e8eff7}
+#workspace[data-portal="reception"]{--nav:#28314e;--teal:#4e5d9d;--hero:#293651;--hero2:#5968aa;--bg:#f5f5fa;--tint:#ebeefa}
+#workspace[data-portal="doctor"]{--nav:#163753;--teal:#226a97;--hero:#1e4565;--hero2:#287fa4;--bg:#f0f5fa;--tint:#e4f0f8}
+#workspace[data-portal="nurse"]{--nav:#392d50;--teal:#725294;--hero:#46335c;--hero2:#825cad;--bg:#f6f3fa;--tint:#efe7f7}
+#workspace[data-portal="pharmacist"]{--nav:#254531;--teal:#397848;--hero:#264a34;--hero2:#4d8157;--bg:#f3f7f2;--tint:#e5f1e5}
+#workspace[data-portal="lab"]{--nav:#273a49;--teal:#3a7082;--hero:#263e50;--hero2:#477c8f;--bg:#f1f6f7;--tint:#e3eff3}
+#workspace[data-portal="hr"]{--nav:#52362c;--teal:#995c3e;--hero:#54382e;--hero2:#a06b49;--bg:#faf5f0;--tint:#f5e9df}
+#workspace[data-portal="finance"]{--nav:#343249;--teal:#67628d;--hero:#37344d;--hero2:#70688f;--bg:#f6f5f9;--tint:#eeeaf5}
+#workspace .nav-label{color:#ffffffa8}
+#workspace .nav-btn,#workspace .sidebar-footer small,#workspace .brand small{color:#ffffffd2}
+#workspace .nav-btn.active{border-left-color:#ffffffcf;background:#ffffff20;color:#fff}
+#workspace .mark{background:var(--tint);color:var(--teal)}
+#workspace .avatar{background:#ffffff25}
+#workspace .primary:hover{background:var(--teal);filter:brightness(.88)}
+#workspace .secondary:hover{background:var(--tint)}
+#workspace .stat strong{overflow-wrap:anywhere}
+#demoRole{margin-bottom:12px}
+.portal-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;background:linear-gradient(120deg,var(--hero),var(--hero2));color:white;padding:32px;border-radius:18px;margin-bottom:22px;box-shadow:var(--shadow)}
+.portal-hero h1{font-size:clamp(26px,3vw,39px);letter-spacing:-1.3px;margin:10px 0 8px;font-weight:690}
+.portal-hero p{margin:0;line-height:1.6;max-width:640px;color:#ffffffe0}
+.portal-kicker{font-size:11px;font-weight:750;letter-spacing:1.8px;color:#ffffffdb}
+.hero-actions{display:flex;flex-shrink:0;gap:8px;flex-wrap:wrap}
+.hero-actions .primary{background:white;color:var(--nav);border-color:white}
+#workspace .hero-actions .primary:hover{background:var(--tint);filter:none}
+.hero-actions .secondary{background:#ffffff15;color:white;border-color:#ffffff60}
+#workspace .hero-actions .secondary:hover{background:#ffffff32}
+.timeline{display:grid;gap:0;margin-top:12px}
+.timeline-row{display:grid;grid-template-columns:minmax(75px, 104px) minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.timeline-row:last-child{border:0}
+.timeline-row strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.timeline-row small,.timeline-date span{display:block;color:var(--muted);font-size:11px;line-height:1.5;margin-top:4px}
+.timeline-date{border-left:3px solid var(--teal);padding:4px 0 4px 9px}
+.metric-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:15px 0;border-bottom:1px solid var(--line)}
+.metric-row strong{font-size:16px;text-align:right}
+.metric-row:last-child{border:0}
+.personal-week{display:grid;grid-template-columns:repeat(7,minmax(124px,1fr));gap:10px;margin:18px 0 2px;overflow-x:auto;padding-bottom:5px}
+.personal-day{display:flex;flex-direction:column;gap:8px;background:#f7f8f9;border:1px solid var(--line);border-radius:10px;min-height:150px;padding:14px}
+.personal-day>span,.personal-day small{color:var(--muted);font-size:11px}
+.personal-day>strong{font-size:17px}
+.personal-day>div{margin-top:12px;font-weight:700}
+.personal-day.assigned{background:var(--tint);border-top:3px solid var(--teal)}
+.portal-empty{padding:28px 8px;background:#f8f9fa;border-radius:10px}
+@media(max-width:1100px){.portal-hero{align-items:flex-start;flex-direction:column}.hero-actions{flex-shrink:1}}
+@media(max-width:760px){.portal-hero{padding:22px;gap:18px;border-radius:12px}.timeline-row{grid-template-columns:minmax(60px,82px) minmax(0,1fr) auto;gap:8px}.timeline-row .badge-status{font-size:10px;padding:4px}.personal-week{grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.personal-day{min-height:126px}.hero-actions button{white-space:normal}.breadcrumb{gap:5px;font-size:12px}}

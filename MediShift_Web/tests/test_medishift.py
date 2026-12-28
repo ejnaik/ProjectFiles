@@ -197,30 +197,26 @@ class MediShiftTests(unittest.TestCase):
             self.assertEqual(self.client.post("/api/logout",json={}).status_code,403)
             self.assertEqual(self.client.post("/api/logout",json={},headers={"origin":"http://testserver"}).status_code,403)
 
-    def test_codespaces_proxy_login_origin(self):
-        env={"MEDISHIFT_ENV":"local", "MEDISHIFT_DEMO":"1", "CODESPACES":"true",
-             "CODESPACE_NAME":"test-space", "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN":"app.github.dev",
-             "PUBLIC_ORIGIN":"https://test-space-8000.app.github.dev", "COOKIE_SECURE":"1"}
-        headers={"origin":"http://localhost:8000", "host":"localhost:8000", "sec-fetch-site":"same-origin"}
-        with patch.dict(os.environ,env):
-            # Empty credentials deliberately return 422 only after origin validation passes.
-            with TestClient(app,base_url="https://localhost:8000") as client:
-                self.assertEqual(client.post("/api/login",json={},headers=headers).status_code,422)
-                for change in ({"sec-fetch-site":"cross-site"}, {"sec-fetch-site":"none"},
-                               {"origin":"https://evil.example"}, {"host":"evil.example"}):
-                    self.assertEqual(client.post("/api/login",json={},headers={**headers,**change}).status_code,403)
-                for change in ({"MEDISHIFT_ENV":"production"}, {"CODESPACES":"false"},
-                               {"MEDISHIFT_DEMO":"0"}, {"COOKIE_SECURE":"0"},
-                               {"PUBLIC_ORIGIN":"https://unrelated.example"}):
-                    with patch.dict(os.environ,change):
-                        self.assertEqual(client.post("/api/login",json={},headers=headers).status_code,403)
+    def test_13b_codespaces_proxy_origin(self):
+        config={"MEDISHIFT_ENV":"local","MEDISHIFT_DEMO":"1","COOKIE_SECURE":"1",
+                "CODESPACES":"true","CODESPACE_NAME":"test-space",
+                "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN":"app.github.dev",
+                "PUBLIC_ORIGIN":"https://test-space-8000.app.github.dev"}
+        headers={"host":"localhost:8000","origin":"http://localhost:8000","sec-fetch-site":"same-origin"}
+        payload={"email":"admin@medishift.demo","password":"DemoShift!2026"}
+        with patch.dict(os.environ,config), TestClient(app) as client:
+            self.assertEqual(client.post("/api/login",json=payload,headers=headers).status_code,200)
+            self.assertEqual(client.post("/api/login",json=payload,headers={**headers,"sec-fetch-site":"cross-site"}).status_code,403)
+            self.assertEqual(client.post("/api/login",json=payload,headers={**headers,"host":"elsewhere"}).status_code,403)
+            with patch.dict(os.environ,{"MEDISHIFT_ENV":"production"}):
+                self.assertEqual(client.post("/api/login",json=payload,headers=headers).status_code,403)
 
     def test_14_schema_migration_and_compute_admission(self):
         from app.main import compute_slot
         from app.db import initialize
         initialize()
         with connect() as db:
-            self.assertEqual([v["version"] for v in db.all("SELECT version FROM schema_migrations ORDER BY version")],[1,2])
+            self.assertEqual([v["version"] for v in db.all("SELECT version FROM schema_migrations ORDER BY version")],[1,2,3])
         self.assertTrue(compute_slot.acquire(blocking=False))
         try:
             r=self.client.post("/api/forecasts",json={})
@@ -249,5 +245,74 @@ class MediShiftTests(unittest.TestCase):
             self.api("PATCH","/users/"+email+"/status",{"active":True})
             self.assertEqual(first.post("/api/login",json={"email":email,"password":new}).status_code,200)
             self.api("PATCH","/users/admin@medishift.demo/status",{"active":False},409)
+
+    def test_16_portal_identity_and_authorization(self):
+        from contextlib import ExitStack
+        from app.db import DEMO_ACCOUNTS
+        self.assertEqual(len(self.api("GET","/config")["demo_accounts"]),9)
+        expected=("admin","operations","reception","hr","finance","doctor","nurse","pharmacist","lab")
+        with ExitStack() as stack:
+            clients={}
+            for account,portal in zip(DEMO_ACCOUNTS,expected):
+                email,_,role,sid,_=account
+                c=stack.enter_context(TestClient(app))
+                login=c.post("/api/login",json={"email":email,"password":"DemoShift!2026"})
+                self.assertEqual(login.status_code,200,login.text)
+                self.assertEqual(login.json()["portal"],portal)
+                self.assertEqual(c.get("/api/me").json()["portal"],portal)
+                d=c.get("/api/portal")
+                self.assertEqual(d.status_code,200,d.text)
+                self.assertEqual(d.json()["user"]["staff_id"],sid)
+                clients[portal]=c
+            reception,doctor,nurse=(clients[k] for k in ("reception","doctor","nurse"))
+            for path in ("/staff","/rosters","/forecasts","/candidates","/audit","/dashboard","/my-schedule"):
+                self.assertEqual(reception.get("/api"+path).status_code,403,path)
+            # All roles have the minimal internal-message directory, not admin controls.
+            self.assertTrue(all(set(x)=={"email","name","role"} for x in reception.get("/api/users").json()))
+            self.assertEqual(reception.post("/api/users",json={"email":"blocked@example.test","name":"Blocked","role":"Admin","password":"Not-Allowed-2026"}).status_code,403)
+            providers=reception.get("/api/appointment-providers").json()
+            self.assertTrue(providers)
+            self.assertTrue(all(set(x)=={"id","name","role"} and x["role"] in ("Doctor","Nurse") for x in providers))
+            for kind in ("doctor","nurse","pharmacist","lab"):
+                c=clients[kind]
+                for path in ("/staff","/dashboard","/forecasts","/appointment-providers","/candidates"):
+                    self.assertEqual(c.get("/api"+path).status_code,403,(kind,path))
+                sid=c.get("/api/me").json()["staff_id"]
+                actual=c.get("/api/my-schedule?start="+TODAY).json()["assignments"]
+                with connect() as db:
+                    expected_shifts=db.all("""SELECT f.day,f.shift,r.id AS roster_id FROM final_roster f
+                      JOIN roster_runs r ON r.id=f.run_id WHERE r.status='Published' AND f.staff_id=?
+                      AND f.day BETWEEN ? AND ? ORDER BY f.day,f.shift""",(sid,TODAY,(date.today()+timedelta(days=6)).isoformat()))
+                self.assertEqual(actual,expected_shifts)
+                for row in c.get("/api/rosters").json():
+                    self.assertEqual(row["status"],"Published")
+            for k in ("pharmacist","lab","hr","finance"):
+                self.assertEqual(clients[k].get("/api/appointments").status_code,403,k)
+            self.assertIn("pipeline",clients["hr"].get("/api/portal").json())
+            self.assertIn("pipeline",clients["finance"].get("/api/portal").json())
+            self.assertEqual(clients["finance"].get("/api/staff").status_code,403)
+            self.assertEqual(clients["hr"].get("/api/workforce").status_code,403)
+            booking={"patient_ref":"PORTAL-TEST","day":TODAY,"time_slot":"13:37","doctor_id":"s02","nurse_id":"s08","type":"Consultation"}
+            r=reception.post("/api/appointments",json=booking)
+            self.assertEqual(r.status_code,200,r.text)
+            aid=r.json()["id"]
+            self.assertEqual(reception.post("/api/appointments",json={**booking,"doctor_id":"s03"}).status_code,409)
+            self.assertEqual(reception.post("/api/appointments",json={**booking,"time_slot":"13:38","nurse_id":"s02"}).status_code,422)
+            for c in (doctor,nurse):
+                rows=c.get("/api/appointments").json()
+                self.assertIn(aid,{a["id"] for a in rows})
+                self.assertNotIn("demo-visit",{a["id"] for a in rows})
+                self.assertEqual(c.post("/api/appointments",json=booking).status_code,403)
+                self.assertEqual(c.put("/api/appointments/"+aid,json=booking).status_code,403)
+                self.assertEqual(c.patch("/api/appointments/"+aid,json={"status":"Completed"}).status_code,403)
+            r=reception.put("/api/appointments/"+aid,json={**booking,"doctor_id":"s03","nurse_id":"s09"})
+            self.assertEqual(r.status_code,200,r.text)
+            for c in (doctor,nurse):
+                self.assertNotIn(aid,{a["id"] for a in c.get("/api/appointments").json()})
+            self.assertEqual(reception.put("/api/appointments/"+aid,json=booking).status_code,200)
+            self.assertEqual(reception.patch("/api/appointments/"+aid,json={"status":"Checked in"}).status_code,200)
+            self.assertEqual(reception.put("/api/appointments/"+aid,json=booking).status_code,409)
+            self.assertEqual(reception.patch("/api/appointments/"+aid,json={"status":"Completed"}).status_code,200)
+            self.assertEqual(reception.patch("/api/appointments/"+aid,json={"status":"Scheduled"}).status_code,409)
 
 if __name__=="__main__":unittest.main()

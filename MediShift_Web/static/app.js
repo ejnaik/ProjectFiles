@@ -57,27 +57,111 @@ function chart(canvas,hist,forecast=[]){
  function line(from,to,color,dash){if(to<from)return;ctx.strokeStyle=color;ctx.lineWidth=2.4;ctx.setLineDash(dash);ctx.beginPath();for(let i=from;i<=to;i++)i===from?ctx.moveTo(x(i),y(points[i].value)):ctx.lineTo(x(i),y(points[i].value));ctx.stroke();ctx.setLineDash([])}
  line(0,hist.length-1,"#91a5a0",[]);if(forecast.length)line(Math.max(0,start-1),points.length-1,"#087d70",[5,4]);
 }
+const isClinical=()=>user?.role==="Staff"&&!!user.staff_id;
+const isCare=()=>isClinical()&&["Doctor","Nurse"].includes(user.staff_role);
+const portalTitles={
+ admin:"Administration",operations:"Operations manager",reception:"Reception desk",doctor:"Doctor portal",
+ nurse:"Nurse portal",pharmacist:"Pharmacy portal",lab:"Laboratory portal",hr:"People & recruitment",finance:"Finance & capacity",staff:"Clinical staff"
+};
 const pages=[
- ["OPERATIONS","overview","▦","Overview",["Operations Manager"]],["OPERATIONS","forecast","⌁","Demand forecast",["Operations Manager"]],["OPERATIONS","requirements","▤","Shift requirements",["Operations Manager"]],["OPERATIONS","roster","▦","Roster planner",["Operations Manager","Staff"]],["OPERATIONS","workforce","◎","Workforce planning",["Operations Manager","Finance"]],
- ["PEOPLE & SERVICE","staff","♙","Staff directory",["Operations Manager","HR"]],["PEOPLE & SERVICE","appointments","▣","Appointments",["Operations Manager","Reception"]],["PEOPLE & SERVICE","candidates","◈","Recruitment",["HR","Finance"]],["PEOPLE & SERVICE","preferences","☷","My preferences",["Staff"]],
- ["WORKSPACE","messages","✉","Messages",null],["WORKSPACE","security","●","Account security",null],["WORKSPACE","accounts","⚙","Accounts",[]],["WORKSPACE","audit","≡","Audit log",[]]
+ ["WORKSPACE","portal","⌂","My workspace",u=>!["Admin","Operations Manager"].includes(u.role)],
+ ["OPERATIONS","overview","▦","Overview",["Operations Manager"]],["OPERATIONS","forecast","⌁","Demand forecast",["Operations Manager"]],
+ ["OPERATIONS","requirements","▤","Shift requirements",["Operations Manager"]],["OPERATIONS","roster","▦","Roster planner",["Operations Manager"]],
+ ["OPERATIONS","workforce","◎","Workforce planning",["Operations Manager","Finance"]],
+ ["MY WORK","mySchedule","▦","My schedule",()=>isClinical()],["MY WORK","myAppointments","▣","My appointments",()=>isCare()],
+ ["MY WORK","preferences","☷","My preferences",()=>isClinical()],
+ ["PATIENT SERVICES","appointments","▣","Appointment desk",["Operations Manager","Reception"]],
+ ["PATIENT SERVICES","providers","♙","Care team directory",u=>u.role==="Reception"],
+ ["PEOPLE & SERVICE","staff","♙","Staff directory",["Operations Manager","HR"]],["PEOPLE & SERVICE","candidates","◈","Recruitment & finance",["HR","Finance"]],
+ ["ACCOUNT","messages","✉","Messages",null],["ACCOUNT","security","●","Account security",null],["ADMINISTRATION","accounts","⚙","Accounts",[]],["ADMINISTRATION","audit","≡","Audit log",[]]
 ];
-const views={overview,forecast:forecastView,requirements,roster,workforce,staff,appointments,candidates,preferences,messages,accounts,audit,security};
-function allowed(p){return p[4]===null||can(...p[4])}
-function drawNav(){let group="";$("#nav").innerHTML=pages.filter(allowed).map(p=>{let label=group!==p[0]?'<div class="nav-label">'+p[0]+'</div>':"";group=p[0];return label+'<button class="nav-btn '+(page===p[1]?"active":"")+'" data-page="'+p[1]+'"><span class="nav-icon" aria-hidden="true">'+p[2]+'</span>'+p[3]+'</button>'}).join("");$$("[data-page]").forEach(b=>b.onclick=()=>navigate(b.dataset.page))}
-function showLogin(){$("#loginForm input[name=password]").value="";$("#workspace").hidden=true;$("#login").hidden=false;$("#demo").hidden=!config?.demo;user=null;currentRoster=null;requestId++}
-function showApp(u){user=u;$("#login").hidden=true;$("#workspace").hidden=false;$("#userName").textContent=u.name;$("#userRole").textContent=u.role;$("#avatar").textContent=u.name[0]?.toUpperCase();$("#environment").textContent=config.demo?"Synthetic demo":"Connected workspace";$("#today").textContent=new Date().toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});navigate(can("Operations Manager")?"overview":pages.find(allowed)[1])}
+const views={portal:portalHome,overview,forecast:forecastView,requirements,roster,workforce,staff,appointments,providers,mySchedule,myAppointments,candidates,preferences,messages,accounts,audit,security};
+function allowed(p){return p[4]===null|| (typeof p[4]==="function"?p[4](user):can(...p[4]))}
+function drawNav(){let group="";$("#nav").innerHTML=pages.filter(allowed).map(p=>{let label=group!==p[0]?'<div class="nav-label">'+p[0]+'</div>':"";group=p[0];return label+'<button class="nav-btn '+(page===p[1]?"active":"")+'" data-page="'+p[1]+'"><span class="nav-icon" aria-hidden="true">'+p[2]+'</span>'+p[3]+'</button>'}).join("");$$("#nav [data-page]").forEach(b=>b.onclick=()=>navigate(b.dataset.page))}
+function showLogin(){$("#loginForm input[name=password]").value="";$("#workspace").hidden=true;$("#login").hidden=false;$("#demo").hidden=!config?.demo;user=null;currentRoster=null;requestId++;$("#main").innerHTML="";$("#nav").innerHTML="";$("#workspace").removeAttribute("data-portal")}
+function showApp(u){user=u;week=config.today||localDate();currentRoster=null;$("#login").hidden=true;$("#workspace").dataset.portal=u.portal||"staff";$("#workspace").hidden=false;$("#userName").textContent=u.name;$("#userRole").textContent=u.staff_role||u.role;$("#portalBrand").textContent=portalTitles[u.portal]||"WORKSPACE";$("#avatar").textContent=u.name[0]?.toUpperCase();$("#environment").textContent=config.demo?"Synthetic demo":"Connected workspace";$("#today").textContent=new Date((config.today||localDate())+"T12:00:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});navigate(can("Operations Manager")?"overview":"portal")}
 async function navigate(p){if(!pages.some(x=>x[1]===p&&allowed(x)))return;page=p;drawNav();$(".sidebar").classList.remove("open");$("#crumb").textContent=pages.find(x=>x[1]===p)[3];let ticket=++requestId;$("#main").innerHTML='<div class="empty">Loading workspace…</div>';try{let render=await views[p]();if(ticket===requestId&&user){$("#main").innerHTML=render.html;render.init?.()}}catch(err){if(ticket===requestId)$("#main").innerHTML=notice(err.message)}}
 function refresh(){return navigate(page)}
 async function overview(){
  const d=await api("/dashboard"),f=d.forecast,r=d.roster,total=d.staff.reduce((s,x)=>s+Number(x.count),0);
- return {html:heading("Operations overview","Monitor demand, workforce capacity and roster readiness.",button("quickForecast","Train forecast",true)+button("quickRoster","Open roster"))+
+ return {html:heading(user.role==="Admin"?"Administration overview":"Operations overview",user.role==="Admin"?"Manage hospital operations, accounts and system governance.":"Monitor demand, workforce capacity and roster readiness.",button("quickForecast","Train forecast",true)+button("quickRoster","Open roster"))+
  (config.demo?notice("Synthetic demo data. Forecasts and schedules are for demonstration, not clinical decisions."):"")+
  '<div class="stats">'+stat("Active staff",num(total),"Across four clinical roles")+stat("Next 7-day demand",f?num(f.weekly_total):"—",f?(f.stale?"History/model version changed; retrain":(f.selected_model||"Legacy ensemble")+" · "+fmt(f.history_end)+" cutoff"):"Train a model to forecast")+stat("Roster coverage",r?r.coverage_pct+"%":"—",r?r.status+" · "+r.filled+"/"+r.total_required+" filled":"No roster generated")+stat("Scheduled visits",num(d.appointments),"Appointment records")+'</div>'+
  '<div class="split">'+card("Patient demand","Daily observed counts and seven-day forecast",'<div class="legend"><span><i class="dot gray"></i>Historical</span><span><i class="dot"></i>Forecast</span></div><canvas id="trend" class="chart" aria-label="Historical and forecast patient counts"></canvas>')+
  card("Workforce mix","Active staff by role",roles.map(role=>{let n=d.staff.find(x=>x.role===role)?.count||0;return '<div class="barrow"><span>'+role+'</span><div class="bartrack"><div class="barfill" data-width="'+(total?100*n/total:0)+'"></div></div><strong>'+n+'</strong></div>'}).join(""))+'</div>'+
- card("Roster readiness",r?fmt(r.start_day)+" – "+fmt(r.end_day):"Create a draft using shift requirements and staff availability.",r?'<div class="actions">'+badge(r.status)+'<span>'+esc(r.gaps.length?"Demand or seniority shortfalls require review":"No modeled coverage shortfall")+'</span>'+button("inspectRoster","Review roster")+'</div>':button("inspectRoster","Plan a roster")),
- init(){chart($("#trend"),d.history,f&&!f.stale?f.points:[]);$$("[data-width]").forEach(x=>x.style.width=x.dataset.width+"%");bind("#quickForecast",async()=>{toast("Training forecasting models…");await api("/forecasts","POST");await refresh();toast("Forecast trained and saved.")});bind("#quickRoster",()=>navigate("roster"));bind("#inspectRoster",()=>{currentRoster=r?.id;return navigate("roster")})}}
+ (user.role==="Admin"?card("Workspace administration","Control access and review administrative activity.",'<div class="actions">'+button("quickAccounts","Manage accounts",true)+button("quickAudit","Review audit log")+'</div>'):"")+card("Roster readiness",r?fmt(r.start_day)+" – "+fmt(r.end_day):"Create a draft using shift requirements and staff availability.",r?'<div class="actions">'+badge(r.status)+'<span>'+esc(r.gaps.length?"Demand or seniority shortfalls require review":"No modeled coverage shortfall")+'</span>'+button("inspectRoster","Review roster")+'</div>':button("inspectRoster","Plan a roster")),
+ init(){chart($("#trend"),d.history,f&&!f.stale?f.points:[]);$$("[data-width]").forEach(x=>x.style.width=x.dataset.width+"%");bind("#quickForecast",async()=>{toast("Training forecasting models…");await api("/forecasts","POST");await refresh();toast("Forecast trained and saved.")});bind("#quickRoster",()=>navigate("roster"));bind("#quickAccounts",()=>navigate("accounts"));bind("#quickAudit",()=>navigate("audit"));bind("#inspectRoster",()=>{currentRoster=r?.id;return navigate("roster")})}}
+}
+const shiftTimes={Morning:"06:00–14:00",Evening:"14:00–22:00",Night:"22:00–06:00 (+1 day)"};
+const countStatus=(rows,status)=>rows.filter(r=>r.status===status).length;
+const pipelineCount=(rows,status)=>Number(rows.find(r=>r.status===status)?.count||0);
+function portalHero(label,title,description,actions=""){
+ return '<section class="portal-hero"><div><span class="portal-kicker">'+esc(label)+'</span><h1>'+esc(title)+'</h1><p>'+esc(description)+'</p></div><div class="hero-actions">'+actions+'</div></section>'
+}
+function timeline(rows,kind){
+ if(!rows.length)return '<div class="empty portal-empty">No '+(kind==="shift"?"published shifts":"appointments")+' in this period.</div>';
+ return '<div class="timeline">'+rows.map(a=>'<div class="timeline-row"><div class="timeline-date"><strong>'+esc(fmt(a.day))+'</strong><span>'+esc(kind==="shift"?shiftTimes[a.shift]:a.time_slot)+'</span></div><div><strong>'+esc(kind==="shift"?a.shift+" shift":a.patient_ref)+'</strong><small>'+esc(kind==="shift"?"Published assignment":a.type+(a.doctor_name?" · "+a.doctor_name:""))+'</small></div>'+badge(kind==="shift"?"Published":a.status)+'</div>').join("")+'</div>'
+}
+function apptTable(rows,manage=false){
+ return table(["Visit","Date","Time","Doctor","Nurse","Visit type","Status",...(manage?["Actions"]:[])],rows.map(a=>{
+  const actions=a.status==="Scheduled"?action("Edit","secondary",'data-edit-appt="'+esc(a.id)+'"')+" "+action("Check in","secondary",'data-appt="'+esc(a.id)+'" data-status="Checked in"')+" "+action("Complete","secondary",'data-appt="'+esc(a.id)+'" data-status="Completed"')+" "+action("Cancel","danger",'data-appt="'+esc(a.id)+'" data-status="Cancelled"'):a.status==="Checked in"?action("Complete","secondary",'data-appt="'+esc(a.id)+'" data-status="Completed"')+" "+action("Cancel","danger",'data-appt="'+esc(a.id)+'" data-status="Cancelled"'):"—";
+  return [esc(a.patient_ref),esc(a.day),esc(a.time_slot),esc(a.doctor_name),esc(a.nurse_name||"Not assigned"),esc(a.type),badge(a.status),...(manage?[actions]:[])]
+ }))
+}
+async function portalHome(){
+ const d=await api("/portal"),first=user.name.split(" ")[0],unread=d.unread,kind=user.portal;
+ const common=button("portalMessages","Messages ("+unread+")");
+ let html="",init=()=>{bind("#portalMessages",()=>navigate("messages"));bind("#portalSchedule",()=>navigate("mySchedule"));bind("#portalVisits",()=>navigate("myAppointments"));bind("#portalDesk",()=>navigate("appointments"));bind("#portalProviders",()=>navigate("providers"));bind("#portalPeople",()=>navigate("staff"));bind("#portalCandidates",()=>navigate("candidates"));bind("#portalPlanning",()=>navigate("workforce"));bind("#portalPreferences",()=>navigate("preferences"))};
+ if(kind==="reception"){
+   const visits=d.visits||[],queue=visits.filter(a=>["Scheduled","Checked in"].includes(a.status));
+   html=portalHero("FRONT DESK","Reception workspace","Welcome, "+first+". Coordinate bookings, care-team assignments and patient arrivals.",button("portalDesk","Book / manage visits",true)+common)+
+   '<div class="stats">'+stat("Today's bookings",visits.length,"All care providers")+stat("Awaiting arrival",countStatus(visits,"Scheduled"),"Scheduled")+stat("Checked in",countStatus(visits,"Checked in"),"Ready for care")+stat("Upcoming bookings",d.upcoming,"After today")+'</div>'+
+   '<div class="split">'+card("Today's visit queue","Manage arrivals in the appointment desk.",apptTable(queue))+card("Care team","Active doctors and nurses available for assignment.",(d.providers||[]).map(p=>'<div class="metric-row"><span>'+esc(p.role)+'</span><strong>'+esc(p.count)+'</strong></div>').join("")+'<div class="form-actions">'+button("portalProviders","View care team")+'</div>')+'</div>'+
+   card("Completed and cancelled","Today's closed bookings.",apptTable(visits.filter(a=>["Completed","Cancelled"].includes(a.status))));
+ }else if(isClinical()){
+   const shifts=d.shifts||[],visits=d.appointments||[],today=d.today,upcoming=visits.filter(a=>["Scheduled","Checked in"].includes(a.status)),todayVisits=upcoming.filter(a=>a.day===today),next=shifts[0],care=isCare();
+   const label=portalTitles[kind]||"Staff portal";
+   const clinicalDescription={doctor:"Review your assigned consultations before each shift.",nurse:"Prepare for your published shifts and nurse-assigned visits.",pharmacist:"Review your pharmacy shifts and work preferences.",lab:"Review your laboratory shifts and work preferences."}[kind]||"Review your assigned work.";
+   html=portalHero(label.toUpperCase(),"Welcome, "+first,clinicalDescription,button("portalSchedule","My schedule",true)+common)+
+   '<div class="stats">'+stat("Next published shift",next?next.shift:"—",next?fmt(next.day)+" · "+shiftTimes[next.shift]:"Awaiting roster publication")+stat("Shifts · next 14 days",shifts.length,"Published only")+(care?stat("Today's assigned visits",todayVisits.length,"Scheduled or checked in"):stat("Preferred pattern",d.profile?.shift_preference||"None","Planner-reviewed"))+stat("Unread messages",unread,"Internal workspace")+'</div>';
+   const scheduleCard=card(kind==="nurse"?"My upcoming duty shifts":"My published shifts","Only your own assignments appear.",timeline(shifts.slice(0,7),"shift")+'<div class="form-actions">'+button("portalPreferences","Update preferences")+'</div>');
+   const visitCard=care?card(kind==="doctor"?"My consultation list":"My assigned patient visits","Bookings made by reception. Only visits assigned to you are shown.",timeline(upcoming.slice(0,8),"appointment")+'<div class="form-actions">'+button("portalVisits","View my appointments")+'</div>'):card("My profile","Linked clinical staff profile.",'<div class="metric-row"><span>Employee ID</span><strong>'+esc(d.profile?.employee_id)+'</strong></div><div class="metric-row"><span>Seniority</span><strong>'+esc(d.profile?.skill_level)+'</strong></div><div class="metric-row"><span>Preferred day off</span><strong>'+esc(d.profile?.day_off)+'</strong></div>');
+   html+='<div class="split equal">'+(kind==="doctor"?visitCard+scheduleCard:scheduleCard+visitCard)+'</div>';
+ }else if(kind==="hr"){
+   const pipeline=d.pipeline||[],staff=d.staff||[];
+   html=portalHero("PEOPLE OPERATIONS","HR workspace","Welcome, "+first+". Coordinate hiring and staff profiles.",button("portalCandidates","Review recruitment",true)+common)+
+   '<div class="stats">'+stat("Active employees",staff.reduce((k,v)=>k+Number(v.count),0),"Clinical profiles")+stat("New applications",pipelineCount(pipeline,"Applied"),"Awaiting HR review")+stat("Shortlisted",pipelineCount(pipeline,"Shortlisted"),"Awaiting finance")+stat("Approved compensation",pipelineCount(pipeline,"Compensation approved"),"Ready for decision")+'</div>'+
+   '<div class="split equal">'+card("Hiring pipeline","Track candidates through recruitment.",(pipeline||[]).map(x=>'<div class="metric-row"><span>'+esc(x.status)+'</span><strong>'+esc(x.count)+'</strong></div>').join(""))+
+   card("Workforce directory","Manage staff eligibility and availability.",staff.map(x=>'<div class="metric-row"><span>'+esc(x.role)+'</span><strong>'+esc(x.count)+'</strong></div>').join("")+'<div class="form-actions">'+button("portalPeople","Open staff directory")+'</div>')+'</div>';
+ }else if(kind==="finance"){
+   const plan=d.plan,pipeline=d.pipeline||[];
+   html=portalHero("FINANCE & CAPACITY","Finance workspace","Welcome, "+first+". Review compensation approvals and bounded workforce budgets.",button("portalPlanning","Plan workforce",true)+common)+
+   '<div class="stats">'+stat("Pending compensation",pipelineCount(pipeline,"Shortlisted"),"Shortlisted candidates")+stat("Approved compensation",pipelineCount(pipeline,"Compensation approved"),"Ready for HR")+stat("Work-hour budget",plan?.inputs?num(plan.inputs.budget):"—","Latest scenario")+stat("Allocated hours",plan?.knapsack?.total_hours==null?"—":num(plan.knapsack.total_hours),"Bounded allocation")+'</div>'+
+   '<div class="split equal">'+card("Compensation approvals","Review shortlisted candidates and approve compensation.",button("portalCandidates","Open compensation queue",true))+
+   card("Capacity planning",plan?.knapsack?.status||"No scenario saved yet.",plan?'<div class="metric-row"><span>Demand scenario</span><strong>'+num(plan.inputs?.patients||0)+'</strong></div><div class="metric-row"><span>Working hours selected</span><strong>'+num(plan.hours)+'</strong></div>':"")+'</div>';
+ }
+ return {html,init}
+}
+async function mySchedule(){
+ const d=await api("/my-schedule?start="+week),assignments=d.assignments,days=Array.from({length:7},(_,i)=>addDay(d.start_day,i));
+ return {html:heading("My schedule","Your own published assignments, with no draft or colleague schedules.",button("prevWeek","Previous week")+button("nextWeek","Next week"))+
+ card("Published work week",fmt(d.start_day)+" – "+fmt(d.end_day),weekForm()+
+ '<div class="personal-week">'+days.map(day=>{let a=assignments.find(x=>x.day===day);return '<div class="personal-day '+(a?"assigned":"")+'"><span>'+esc(new Date(day+"T12:00:00").toLocaleDateString(undefined,{weekday:"short"}))+'</span><strong>'+esc(fmt(day))+'</strong><div>'+esc(a?a.shift:"No shift")+'</div><small>'+esc(a?shiftTimes[a.shift]:"Not assigned")+'</small></div>'}).join("")+'</div>')+
+ card("My assignments","Published schedule records.",timeline(assignments,"shift")),
+ init(){bindWeek();bind("#prevWeek",()=>{week=addDay(week,-7);return refresh()});bind("#nextWeek",()=>{week=addDay(week,7);return refresh()})}}
+}
+async function myAppointments(){
+ const rows=await api("/appointments"),today=config.today||localDate(),upcoming=rows.filter(a=>a.day>=today&&["Scheduled","Checked in"].includes(a.status)).sort((a,b)=>(a.day+a.time_slot).localeCompare(b.day+b.time_slot));
+ return {html:heading(user.staff_role==="Doctor"?"My consultations":"My assigned appointments","Only visits linked to your own staff profile. Reception manages booking and status.")+
+ '<div class="stats">'+stat("Today",upcoming.filter(a=>a.day===today).length,"Upcoming assigned visits")+stat("Upcoming",upcoming.length,"Scheduled or checked in")+stat("Completed",countStatus(rows,"Completed"),"My visit history")+'</div>'+
+ card("Upcoming visits","Your assigned visits in chronological order.",apptTable(upcoming))+
+ card("Visit history","Previously completed, cancelled or past visits.",apptTable(rows.filter(a=>!upcoming.includes(a))))}
+}
+async function providers(){
+ const rows=await api("/appointment-providers");
+ return {html:heading("Care team directory","Active doctors and nurses for appointment assignment. No employee preferences or sensitive HR records.")+
+ card("Doctors","Available for booking.",table(["Name","Clinical role"],rows.filter(x=>x.role==="Doctor").map(x=>[esc(x.name),esc(x.role)])))+
+ card("Nurses","Available for assignment.",table(["Name","Clinical role"],rows.filter(x=>x.role==="Nurse").map(x=>[esc(x.name),esc(x.role)])))}
 }
 async function forecastView(){
  const [hist,f]=await Promise.all([api("/history"),api("/forecasts")]);
@@ -156,15 +240,25 @@ async function staff(){
  init(){attach(null);$$("[data-edit]").forEach(b=>b.onclick=()=>{attach(rows.find(s=>s.id===b.dataset.edit));$("#staffTitle").scrollIntoView({behavior:"smooth"})});bind("#cancelEdit",()=>attach(null));bind("#exportStaff",()=>download("staff_directory.csv",["employee_id","name","role","skill_level","day_off","shift_preference","max_shifts","active"],rows.map(s=>[s.employee_id,s.name,s.role,s.skill_level,s.day_off,s.shift_preference,s.max_shifts,s.active]))) }}
 }
 async function appointments(){
- const [rows,staff]=await Promise.all([api("/appointments"),api("/staff")]);let doctors=staff.filter(s=>s.active&&s.role==="Doctor");
- return{html:heading("Appointments","Manage visit references, doctor bookings and appointment status.")+notice("Use non-identifying visit references; this prototype is not an electronic medical record.")+
- card("Book appointment","Doctor, date and start time must be unique.",form("apptForm",input("patient_ref","Visit reference","VISIT-")+input("day","Date",localDate(),"date")+input("time_slot","Time","09:00","time")+select("doctor_id","Doctor",doctors.map(s=>[s.id,s.name]))+input("type","Visit type","Consultation"),"Schedule visit"))+
- card("Visit register",rows.length+" bookings",table(["Reference","Date","Time","Doctor","Type","Status","Actions"],rows.map(a=>[esc(a.patient_ref),esc(a.day),esc(a.time_slot),esc(a.doctor_name),esc(a.type),badge(a.status),a.status==="Scheduled"?action("Complete","secondary",'data-appt="'+esc(a.id)+'" data-status="Completed"')+" "+action("Cancel","danger",'data-appt="'+esc(a.id)+'" data-status="Cancelled"'):"—"]))),
- init(){bind("#apptForm",async e=>{await api("/appointments","POST",fd(e));await refresh();toast("Appointment booked.")});$$("[data-appt]").forEach(b=>b.onclick=busy(async()=>{if(confirm(b.dataset.status+" this visit?")){await api("/appointments/"+b.dataset.appt,"PATCH",{status:b.dataset.status});await refresh();toast("Appointment updated.")}}))}}
+ const [rows,staff]=await Promise.all([api("/appointments"),api("/appointment-providers")]);
+ const doctors=staff.filter(s=>s.role==="Doctor"),nurses=staff.filter(s=>s.role==="Nurse"),today=config.today||localDate();
+ let editing=null;
+ const fields=a=>input("patient_ref","Visit reference",a?.patient_ref||"VISIT-")+input("day","Date",a?.day||today,"date")+input("time_slot","Time",a?.time_slot||"09:00","time")+select("doctor_id","Doctor",doctors.map(s=>[s.id,s.name]),a?.doctor_id||"")+select("nurse_id","Assigned nurse",[["","Unassigned"],...nurses.map(s=>[s.id,s.name])],a?.nurse_id||"")+input("type","Visit type",a?.type||"Consultation");
+ const attach=a=>{editing=a;$("#apptTitle").textContent=a?"Reschedule / reassign "+a.patient_ref:"Book appointment";$("#apptFormWrap").innerHTML=form("apptForm",fields(a),a?"Save appointment changes":"Schedule visit");$("#apptForm select[name=nurse_id]").required=false;bind("#apptForm",async e=>{let d=fd(e);d.nurse_id=d.nurse_id||null;await api(editing?"/appointments/"+editing.id:"/appointments",editing?"PUT":"POST",d);await refresh();toast(editing?"Appointment updated.":"Appointment booked.")})};
+ const ordered=[...rows].sort((a,b)=>(b.day.localeCompare(a.day))||a.time_slot.localeCompare(b.time_slot));
+ return{html:heading("Appointment desk","Book visits, assign doctors and nurses, check patients in, reschedule and manage visit status.")+notice("Use non-identifying visit references; this prototype is not an electronic medical record.")+
+ '<div class="stats">'+stat("Today",rows.filter(a=>a.day===today).length,"All today's visits")+stat("Scheduled",countStatus(rows,"Scheduled"),"Awaiting arrival")+stat("Checked in",countStatus(rows,"Checked in"),"Ready for clinical team")+stat("Completed",countStatus(rows,"Completed"),"Recorded visits")+'</div>'+
+ '<section class="card"><h2 id="apptTitle">Book appointment</h2><p>Each doctor and assigned nurse must have a unique date/start time.</p><div id="apptFormWrap"></div><div class="form-actions">'+button("newAppointment","New appointment")+'</div></section>'+
+ card("Visit register",rows.length+" bookings",'<label>Filter visits<select id="appointmentFilter"><option value="all">All visits</option><option value="today">Today</option><option value="Scheduled">Scheduled</option><option value="Checked in">Checked in</option><option value="Completed">Completed</option><option value="Cancelled">Cancelled</option></select></label><div id="appointmentTable">'+apptTable(ordered,true)+'</div>'),
+ init(){
+   attach(null);bind("#newAppointment",()=>attach(null));
+   const bindRows=()=>{$$("[data-edit-appt]").forEach(b=>b.onclick=()=>{attach(rows.find(a=>a.id===b.dataset.editAppt));$("#apptTitle").scrollIntoView({behavior:"smooth"})});$$("[data-appt]").forEach(b=>b.onclick=busy(async()=>{if(confirm(b.dataset.status+" this visit?")){await api("/appointments/"+b.dataset.appt,"PATCH",{status:b.dataset.status});await refresh();toast("Appointment updated.")}}))};
+   bindRows();$("#appointmentFilter").onchange=e=>{let v=e.target.value;$("#appointmentTable").innerHTML=apptTable(ordered.filter(a=>v==="all"||(v==="today"?a.day===today:a.status===v)),true);bindRows()}
+ }}
 }
 async function candidates(){
  const rows=await api("/candidates");let hr=can("HR"),finance=can("Finance");
- return{html:heading("Recruitment & finance","Track candidate review, compensation approvals and onboarding.")+
+ return{html:heading(user.role==="HR"?"Recruitment":user.role==="Finance"?"Compensation approvals":"Recruitment & finance","Track candidate review, compensation approvals and onboarding.")+
  (hr?card("Add candidate","Candidate records are internal to authorized HR and Finance users.",form("candidateForm",input("name","Candidate name")+input("email","Email","","email")+select("role","Role",roles)+select("seniority","Seniority",["Junior","Senior"]),"Add application")):"")+
  card("Candidate pipeline","Salary and allowances use the organization's configured currency; demo assumes INR/month.",table(["Name","Email","Role","Level","Status","Salary","Allowances","Actions"],rows.map(c=>{let a=[];if(hr&&c.status==="Applied")a.push("Shortlisted","Rejected");if(hr&&c.status==="Shortlisted")a.push("Rejected");if(hr&&c.status==="Compensation approved")a.push("Hired","Rejected");let buttons=a.map(v=>action(v==="Hired"?"Hire":v,v==="Rejected"?"danger":"secondary",'data-cand="'+esc(c.email)+'" data-next="'+v+'"')).join(" ");if(finance&&["Shortlisted","Compensation approved"].includes(c.status))buttons+=" "+action("Compensation","secondary",'data-pay="'+esc(c.email)+'"');return [esc(c.name),esc(c.email),esc(c.role),esc(c.seniority),badge(c.status),num(c.salary),num(c.allowances),buttons||"—"]})))+
  '<section class="card" id="payCard" hidden><h2>Approve compensation</h2><div id="payFormWrap"></div></section>',
@@ -178,7 +272,7 @@ async function accounts(){
  const [rows,staff]=await Promise.all([api("/users"),api("/staff")]);
  return{html:heading("Workspace accounts","Provision role-scoped user accounts. Passwords are salted and hashed.")+card("Create an account","Staff accounts must link to a unique active staff profile.",form("accountForm",input("name","Name")+input("email","Email","","email")+input("password","Temporary password","","password",'minlength="12" autocomplete="new-password"')+select("role","Access role",["Operations Manager","HR","Finance","Reception","Staff","Admin"])+select("staff_id","Linked staff profile",[["","Not linked"],...staff.filter(s=>s.active&&!rows.some(u=>u.staff_id===s.id)).map(s=>[s.id,s.name+" · "+s.employee_id])]),"Create account"))+
  card("Users","Accounts stored in SQL",table(["Name","Email","Access role","Linked profile","Status","Action"],rows.map(u=>[esc(u.name),esc(u.email),esc(u.role),esc(staff.find(s=>s.id===u.staff_id)?.name||"—"),badge(u.active?"Active":"Inactive"),u.email===user.email?"—":action(u.active?"Deactivate":"Reactivate","secondary",'data-account="'+esc(u.email)+'" data-active="'+(u.active?"0":"1")+'"')]))),
- init(){let el=$('#accountForm select[name="staff_id"]');el.required=false;bind("#accountForm",async e=>{let data=fd(e);data.staff_id=data.staff_id||null;await api("/users","POST",data);await refresh();toast("Account created.")});$$("[data-account]").forEach(b=>b.onclick=busy(async()=>{if(!confirm("Change this account status? Deactivation immediately revokes sessions."))return;await api("/users/"+encodeURIComponent(b.dataset.account)+"/status","PATCH",{active:b.dataset.active==="1"});await refresh();toast("Account status updated.")}))}}
+ init(){let el=$('#accountForm select[name="staff_id"]'),roleEl=$('#accountForm select[name="role"]');const syncLink=()=>{el.disabled=roleEl.value!=="Staff";el.required=!el.disabled;if(el.disabled)el.value=""};roleEl.onchange=syncLink;syncLink();bind("#accountForm",async e=>{let data=fd(e);data.staff_id=data.staff_id||null;await api("/users","POST",data);await refresh();toast("Account created.")});$$("[data-account]").forEach(b=>b.onclick=busy(async()=>{if(!confirm("Change this account status? Deactivation immediately revokes sessions."))return;await api("/users/"+encodeURIComponent(b.dataset.account)+"/status","PATCH",{active:b.dataset.active==="1"});await refresh();toast("Account status updated.")}))}}
 }
 async function security(){
  return {html:heading("Account security","Update your password. Other sessions will be revoked.")+
@@ -202,7 +296,7 @@ async function audit(){
 async function start(){
  try{config=await api("/config");roles=config.roles;shifts=config.shifts;week=config.today||localDate()}catch(e){$("#login").hidden=false;$("#loginError").textContent=e.message;return}
  bind("#loginForm",async e=>{try{$("#loginError").textContent="";showApp(await api("/login","POST",fd(e)));$("#loginForm input[name=password]").value=""}catch(err){$("#loginError").textContent=err.message}});
- $("#demoFill").onclick=()=>{$('#loginForm input[name="email"]').value="admin@medishift.demo";$('#loginForm input[name="password"]').value="DemoShift!2026"};
+ if(config.demo){$("#demoRole").innerHTML=(config.demo_accounts||[{email:"admin@medishift.demo",label:"Administrator"}]).map(a=>'<option value="'+esc(a.email)+'">'+esc(a.label)+'</option>').join("");$("#demoFill").onclick=()=>{$('#loginForm input[name="email"]').value=$("#demoRole").value;$('#loginForm input[name="password"]').value="DemoShift!2026"};}
  $("#logout").onclick=busy(async()=>{await api("/logout","POST");showLogin()});
  $("#menuToggle").onclick=()=>$(".sidebar").classList.toggle("open");
  try{showApp(await api("/me"))}catch{showLogin()}

@@ -1,8 +1,10 @@
-# MediShift — Workforce Intelligence Web Application (v1.4.0)
+# MediShift — Workforce Intelligence Web Application (v1.5.0)
 
 An independently rewritten HTML web application based on the supplied MediShift v7 Android project. The browser presents real data from a Python backend; no random-number forecast, client-only database, or hard-coded solver result is used.
 
 **Purpose:** a portfolio-grade hospital workforce planning prototype. It is not a clinically validated staffing system, electronic health record, or production-certified healthcare product. Do not enter identifiable patient information. All built-in examples are synthetic.
+
+**Release 1.5:** Nine personalized role portals, server-scoped clinical schedules and appointments, reception bookings with assigned nurses and check-in, and a non-destructive schema migration. Includes the Codespaces login fix.
 
 **Release 1.4:** deployment hardening, versioned schema migrations, strict production configuration, request-body and computation admission limits, password rotation and account deactivation. Validated using SQLite and a disposable PostgreSQL 16.2 server. See [production checklist](docs/PRODUCTION_READINESS.md).
 
@@ -30,12 +32,23 @@ python3.12 -m venv .venv
 
 Open **http://127.0.0.1:8000**. The browser UI is HTML, CSS and vanilla JavaScript. Do not double-click index.html: it calls the Python API and needs its local server. Stop the server with Ctrl+C.
 
-| Demo account | Credential |
-|---|---|
-| Email | admin@medishift.demo |
-| Password | DemoShift!2026 |
+Choose a role from **Demo portal**, click **Use demo credentials**, then **Sign in**. All built-in synthetic accounts initially share the demo-only password `DemoShift!2026`. Use unique passwords and disable demo mode for other deployments.
 
-The first run creates `data/medishift.db`, 140 days of synthetic counts, active staff, seven days of requirements for the server's current date, a sample appointment and applicant. State persists between restarts. For a fresh demo, stop the server and move the SQLite file aside (this resets all local data). The archive contains **no generated database**, credentials for a real system, or virtual environment.
+| Portal | Demo email | Access and workflow |
+|---|---|---|
+| Administrator | admin@medishift.demo | All administrative/operational capabilities; account and audit governance |
+| Operations manager | operations@medishift.demo | Forecasting, shift requirements, solver drafts, publication and workforce planning |
+| Receptionist | reception@medishift.demo | Appointment creation, reassignment, rescheduling, check-in, completion and cancellation; limited care-team directory |
+| Doctor | doctor@medishift.demo | Own published shifts, consultations assigned to the linked doctor, preferences and messages |
+| Nurse | nurse@medishift.demo | Own published shifts, visits explicitly assigned to the linked nurse, preferences and messages |
+| Pharmacist | pharmacist@medishift.demo | Own published shifts and preferences |
+| Lab technician | lab@medishift.demo | Own published shifts and preferences |
+| HR | hr@medishift.demo | Recruitment and staff profiles |
+| Finance | finance@medishift.demo | Compensation and workforce budget scenarios |
+
+Role assignment is determined by the authenticated server-side account and its staff profile, not the demo dropdown. For a clinical account, an administrator must link a unique active staff profile; only published roster assignments and appointments linked to that individual are returned. A draft does not appear in personal calendars. Reception must explicitly assign a nurse to the visit for it to appear in that nurse's calendar.
+
+The first run creates `data/medishift.db`, 140 days of synthetic counts, active staff, seven days of requirements for the server's current date, sample appointments and an applicant. State persists between restarts. For a fresh demo, stop the server and move the SQLite file aside (this resets all local data). The archive contains **no generated database**, credentials for a real system, or virtual environment.
 
 ## 2. Suggested walkthrough
 
@@ -45,9 +58,9 @@ The first run creates `data/medishift.db`, 140 days of synthetic counts, active 
 4. **Roster planner:** choose CP-SAT, MILP or Compare both; optimize a draft or two alternatives, inspect schedule, role coverage, shortages, and soft preference conflicts. Publish only complete, current-input drafts. Archive before editing a published period or replacing an overlapping roster. CSV exports support review.
 5. **Workforce planning:** enter explicit weekly volume, capacity per person, hours per person, minimum role counts, utility weights and available hours. Solve the minimum-hours staffing scenario and the bounded integer knapsack. Review any unmet capacity; values are not clinical norms.
 6. **Staff directory:** add profiles, adjust caps, preferences and seniority, deactivate staff subject to published roster checks.
-7. **Appointments:** book non-identifying visit references, schedule doctors, complete or cancel visits. Same doctor/date/start-time bookings conflict. This is a basic register, not appointment-duration or roster-aware clinical scheduling.
+7. **Appointments:** reception books non-identifying visit references, selects an active doctor and optionally a nurse, reschedules scheduled visits, checks in, completes or cancels visits. Each assigned provider has a unique date/start-time slot (including historical/cancelled records). This is a basic register, not appointment-duration or roster-aware clinical scheduling. Doctors and nurses can see only their own assigned visits.
 8. **Recruitment:** add candidate, shortlist, approve compensation as Finance, hire as HR. Hiring creates a staff profile; an administrator explicitly provisions the staff account.
-9. **Accounts:** create sample users for Operations Manager, HR, Finance, Reception and Staff. Use a unique staff link for a Staff account; sign out and sign in as that user to see only their published assignments and preferences.
+9. **Accounts:** provision new users for Operations Manager, HR, Finance, Reception and Staff. Use a unique staff link for a Staff account; sign out and sign in as that user to see only their published assignments and preferences.
 10. **Internal messages:** inbox/sent and read status; SQL-backed notes, not external email delivery.
 11. **Audit log:** authorized admin sees latest recorded actions.
 
