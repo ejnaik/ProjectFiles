@@ -197,6 +197,24 @@ class MediShiftTests(unittest.TestCase):
             self.assertEqual(self.client.post("/api/logout",json={}).status_code,403)
             self.assertEqual(self.client.post("/api/logout",json={},headers={"origin":"http://testserver"}).status_code,403)
 
+    def test_codespaces_proxy_login_origin(self):
+        env={"MEDISHIFT_ENV":"local", "MEDISHIFT_DEMO":"1", "CODESPACES":"true",
+             "CODESPACE_NAME":"test-space", "GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN":"app.github.dev",
+             "PUBLIC_ORIGIN":"https://test-space-8000.app.github.dev", "COOKIE_SECURE":"1"}
+        headers={"origin":"http://localhost:8000", "host":"localhost:8000", "sec-fetch-site":"same-origin"}
+        with patch.dict(os.environ,env):
+            # Empty credentials deliberately return 422 only after origin validation passes.
+            with TestClient(app,base_url="https://localhost:8000") as client:
+                self.assertEqual(client.post("/api/login",json={},headers=headers).status_code,422)
+                for change in ({"sec-fetch-site":"cross-site"}, {"sec-fetch-site":"none"},
+                               {"origin":"https://evil.example"}, {"host":"evil.example"}):
+                    self.assertEqual(client.post("/api/login",json={},headers={**headers,**change}).status_code,403)
+                for change in ({"MEDISHIFT_ENV":"production"}, {"CODESPACES":"false"},
+                               {"MEDISHIFT_DEMO":"0"}, {"COOKIE_SECURE":"0"},
+                               {"PUBLIC_ORIGIN":"https://unrelated.example"}):
+                    with patch.dict(os.environ,change):
+                        self.assertEqual(client.post("/api/login",json={},headers=headers).status_code,403)
+
     def test_14_schema_migration_and_compute_admission(self):
         from app.main import compute_slot
         from app.db import initialize
