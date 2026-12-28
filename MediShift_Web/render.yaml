@@ -11,10 +11,8 @@ services:
     dockerContext: .
     healthCheckPath: /health
     autoDeployTrigger: "off"
-    dockerCommand: >-
-      sh -c 'export PUBLIC_ORIGIN="${PUBLIC_ORIGIN:-$RENDER_EXTERNAL_URL}";
-      exec uvicorn app.main:app --host 0.0.0.0 --port "${PORT:-8000}"
-      --limit-concurrency 64 --timeout-keep-alive 5 --timeout-graceful-shutdown 30'
+    # Use Dockerfile CMD to avoid host-specific command quoting.
+    dockerCommand: ""
     envVars:
       - key: DATABASE_URL
         fromDatabase:
