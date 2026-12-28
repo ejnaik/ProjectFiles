@@ -23,7 +23,7 @@ class Request(BaseModel):
     dataset:str|None=None
     as_of:str|None=None
     query:str=Field(default="earnings growth risk outlook",min_length=1,max_length=500)
-@app.get("/")
+@app.get("/forecasts")
 def index(): return FileResponse(ROOT/"web"/"index.html")
 @app.get("/health")
 def health(): return {"status":"ok","project":"FinIntel AI","version":"4.0.0","datasets":len(symbols()),"llm_configured":llm_configured(),"topic_model_trained":(ROOT/"artifacts"/"topic_model.joblib").exists()}
@@ -62,6 +62,7 @@ class ChatRequest(BaseModel):
     external_enabled:bool=True
 class TextRequest(BaseModel):
     text:str=Field(min_length=1,max_length=3000)
+@app.get("/")
 @app.get("/chat")
 def chat_page():
     return FileResponse(ROOT/"web"/"chat.html")

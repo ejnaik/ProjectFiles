@@ -27,8 +27,8 @@ python run.py
 ```
 
 Open:
-- **http://127.0.0.1:8000/chat** — interactive research chatbot
-- **http://127.0.0.1:8000/** — quantitative dashboard
+- **http://127.0.0.1:8000/** (or `/chat`) — interactive research chatbot
+- **http://127.0.0.1:8000/forecasts** — quantitative dashboard
 - **http://127.0.0.1:8000/docs** — interactive API
 
 The launcher initializes missing historical and synthetic datasets on first run. The trained topic classifier is included as an artifact, so no model training or external dataset download is necessary to start. Dependencies are pinned to the tested direct versions for compatibility with the serialized scikit-learn model.
@@ -37,7 +37,7 @@ The launcher initializes missing historical and synthetic datasets on first run.
 
 The chat page has a focused two-column layout: sentiment and trained topic classification on the left (20% on desktop), and the research assistant on the right. On narrow screens the panels stack. Click **+** in the composer to attach documents, **Files** to manage selected files and local calculations, and **Settings** for research scope and provider status. The forecast dashboard remains a separate page.
 
-Open `/chat`. In **Settings**, select **Multi-source intelligence** (the default) for external data and uploaded materials; select **Historical dataset analysis** for the original isolated backtest and risk workflow. The existing dashboard, validated topic model, Chroma retrieval, and XGBoost/baseline evaluation remain available.
+Open `/` (or `/chat`). In **Settings**, select **Multi-source intelligence** (the default) for external data and uploaded materials; select **Historical dataset analysis** for the original isolated backtest and risk workflow. The existing dashboard, validated topic model, Chroma retrieval, and XGBoost/baseline evaluation remain available.
 
 | Source/tool | Capability | Setup |
 |---|---|---|
@@ -150,11 +150,11 @@ The optional connector requires network/data-provider access and is not a verifi
 ## API
 | Method | Path | Function |
 |---|---|---|
-| GET | /chat | Chat interface |
+| GET | / and /chat | Chat interface |
 | POST | /chat/stream | Streaming NDJSON conversational research |
 | POST | /nlp/classify | Topic + separate sentiment classification |
 | GET | /nlp/metrics | Trained classifier evaluation |
-| GET | / | Analytics dashboard |
+| GET | /forecasts | Analytics dashboard |
 | POST | /predict | Research analysis and forecast |
 | GET | /chart/{ticker} | Forecast chart |
 | GET | /backtest/{ticker} | Walk-forward results |
