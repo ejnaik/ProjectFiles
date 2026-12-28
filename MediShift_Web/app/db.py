@@ -1,5 +1,5 @@
 """Portable SQL persistence; SQLite locally, PostgreSQL on cloud."""
-import os, sqlite3, uuid, json
+import os, sqlite3, uuid, json, logging
 from contextlib import contextmanager
 from datetime import date, timedelta, datetime, timezone
 from pathlib import Path
@@ -161,12 +161,57 @@ def initialize():
                     raise RuntimeError("First boot requires ADMIN_EMAIL and ADMIN_PASSWORD (12+ characters).")
                 db.execute("INSERT INTO user_accounts VALUES (?,?,?,?,?,?)",
                            (email,"Administrator",hash_password(password),"Admin",None,1))
+        # Explicit, one-time portfolio provisioning; no password is stored in source.
+        portfolio_password = os.getenv("PORTFOLIO_ACCOUNTS_PASSWORD", "")
+        if portfolio_password and not DEMO:
+            provision_portfolio_accounts(db, hash_password, portfolio_password)
         if DEMO and not db.one("SELECT key FROM operational_state WHERE key=?",("demo_seeded",)):
             seed(db)
             db.execute("INSERT INTO operational_state VALUES (?,?)",("demo_seeded","true"))
         if DEMO and not db.one("SELECT key FROM operational_state WHERE key=?",("demo_portals_seeded",)):
             seed_portals(db, hash_password)
             db.execute("INSERT INTO operational_state VALUES (?,?)",("demo_portals_seeded","true"))
+
+def provision_portfolio_accounts(db, hash_password, password):
+    """Provision eight demo identities once, only in an unused non-demo workspace."""
+    logger = logging.getLogger("medishift")
+    key = "portfolio_accounts_seeded_v1"
+    if db.one("SELECT key FROM operational_state WHERE key=?", (key,)):
+        return
+    if not 8 <= len(password) <= 15:
+        logger.warning("Portfolio provisioning skipped: password must be 8–15 characters.")
+        return
+    accounts = db.all("SELECT email, role, active FROM user_accounts")
+    # Shared demonstration credentials must never open an existing operational database.
+    if (len(accounts) != 1 or accounts[0]["role"] != "Admin" or not accounts[0]["active"]
+        or any(db.one(f"SELECT 1 FROM {table} LIMIT 1") for table in
+               ("staff_profiles", "appointments", "candidates", "historical_inflow",
+                "shift_requirements", "forecast_runs", "roster_runs", "final_roster", "emails"))):
+        logger.warning("Portfolio provisioning skipped: workspace is not empty. Admin must create accounts manually.")
+        return
+    identities = (
+        ("operations", "Demo Operations Manager", "Operations Manager", None),
+        ("reception", "Demo Receptionist", "Reception", None),
+        ("hr", "Demo HR Manager", "HR", None),
+        ("finance", "Demo Finance Manager", "Finance", None),
+        ("doctor", "Demo Doctor", "Staff", "Doctor"),
+        ("nurse", "Demo Nurse", "Staff", "Nurse"),
+        ("pharmacy", "Demo Pharmacist", "Staff", "Pharmacist"),
+        ("lab", "Demo Lab Technician", "Staff", "Lab Tech"),
+    )
+    for local, name, access, clinical_role in identities:
+        staff_id = None
+        if clinical_role:
+            staff_id = uid()
+            db.execute("INSERT INTO staff_profiles VALUES (?,?,?,?,?,?,?,?,?)",
+                       (staff_id, name, "PORTFOLIO-"+local.upper(), clinical_role,
+                        "Senior", "None", "None", 5, 1))
+        email = local + "@medishift.example"
+        db.execute("INSERT INTO user_accounts VALUES (?,?,?,?,?,?)",
+                   (email, name, hash_password(password), access, staff_id, 1))
+        db.audit(accounts[0]["email"], "portfolio_account_create", email)
+    db.execute("INSERT INTO operational_state VALUES (?,?)", (key, now()))
+    logger.info("Portfolio provisioning completed: eight demonstration accounts created.")
 
 def seed(db):
     import random, math
