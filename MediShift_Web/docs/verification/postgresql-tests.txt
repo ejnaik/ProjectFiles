@@ -1,0 +1,38 @@
+PostgreSQL: PostgreSQL 16.2 on x86_64-pc-linux-gnu, compiled by gcc (GCC) 10.2.1 20210130 (Red Hat 10.2.1-11), 64-bit
+StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+test_actual_model_candidates (test_forecast_models.ForecastBenchmarkTests.test_actual_model_candidates) ... ok
+test_failure_is_not_silently_substituted (test_forecast_models.ForecastBenchmarkTests.test_failure_is_not_silently_substituted) ... ok
+test_holdout_does_not_select_model (test_forecast_models.ForecastBenchmarkTests.test_holdout_does_not_select_model) ... ok
+test_minimum_history (test_forecast_models.ForecastBenchmarkTests.test_minimum_history) ... ok
+test_01_security (test_medishift.MediShiftTests.test_01_security) ... ok
+test_02_forecast (test_medishift.MediShiftTests.test_02_forecast) ... ok
+test_03_roster_and_publication (test_medishift.MediShiftTests.test_03_roster_and_publication) ... ok
+test_04_workforce (test_medishift.MediShiftTests.test_04_workforce) ... ok
+test_05_appointments (test_medishift.MediShiftTests.test_05_appointments) ... ok
+test_06_hr_finance (test_medishift.MediShiftTests.test_06_hr_finance) ... ok
+test_07_roles_messages (test_medishift.MediShiftTests.test_07_roles_messages) ... ok
+test_08_throttle (test_medishift.MediShiftTests.test_08_throttle) ... ok
+test_09_concurrent_forecast_update (test_medishift.MediShiftTests.test_09_concurrent_forecast_update) ... ok
+test_10_api_config_and_staff_not_found (test_medishift.MediShiftTests.test_10_api_config_and_staff_not_found) ... ok
+test_11_outdated_model_version (test_medishift.MediShiftTests.test_11_outdated_model_version) ... ok
+test_12_solver_comparison (test_medishift.MediShiftTests.test_12_solver_comparison) ... ok
+test_13_request_hardening (test_medishift.MediShiftTests.test_13_request_hardening) ... ok
+test_14_schema_migration_and_compute_admission (test_medishift.MediShiftTests.test_14_schema_migration_and_compute_admission) ... ok
+test_15_account_lifecycle (test_medishift.MediShiftTests.test_15_account_lifecycle) ... ok
+test_local_config (test_production_config.ProductionSettingsTests.test_local_config) ... ok
+test_secure_production_settings (test_production_config.ProductionSettingsTests.test_secure_production_settings) ... ok
+test_actual_full_comparison (test_roster_solvers.RosterSolverTests.test_actual_full_comparison) ... ok
+test_adjacent_published_rest_and_caps (test_roster_solvers.RosterSolverTests.test_adjacent_published_rest_and_caps) ... ok
+test_exact_fractional_fairness_objective (test_roster_solvers.RosterSolverTests.test_exact_fractional_fairness_objective) ... ok
+test_failed_solver_explicitly_unavailable (test_roster_solvers.RosterSolverTests.test_failed_solver_explicitly_unavailable) ... ok
+test_invalid_planning_window (test_roster_solvers.RosterSolverTests.test_invalid_planning_window) ... ok
+test_senior_and_role_shortages (test_roster_solvers.RosterSolverTests.test_senior_and_role_shortages) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 27.770s
+
+OK
+StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+  from starlette.testclient import TestClient as TestClient  # noqa
+Production PostgreSQL boot, secure cookie, strict origin, no demo, HSTS, logout verified

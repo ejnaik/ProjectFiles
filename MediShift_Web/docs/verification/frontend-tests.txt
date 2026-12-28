@@ -1,0 +1,3 @@
+Frontend helper tests: 9 assertions passed.
+Roster benchmark rendering: 6 assertions passed.
+Forecast-view rendering: 6 assertions passed.

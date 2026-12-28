@@ -1,0 +1,13 @@
+20 staff trial 1: milp 0.060s / 100.0%, cp_sat 0.060s / 100.0%
+20 staff trial 2: cp_sat 0.063s / 100.0%, milp 0.046s / 100.0%
+20 staff trial 3: milp 0.042s / 100.0%, cp_sat 0.071s / 100.0%
+40 staff trial 1: milp 0.102s / 100.0%, cp_sat 0.160s / 100.0%
+40 staff trial 2: cp_sat 0.124s / 100.0%, milp 0.100s / 100.0%
+40 staff trial 3: milp 0.090s / 100.0%, cp_sat 0.127s / 100.0%
+80 staff trial 1: milp 0.196s / 100.0%, cp_sat 0.245s / 100.0%
+80 staff trial 2: cp_sat 0.287s / 100.0%, milp 0.159s / 100.0%
+80 staff trial 3: milp 0.191s / 100.0%, cp_sat 0.306s / 100.0%
+120 staff trial 1: milp 0.267s / 100.0%, cp_sat 0.509s / 100.0%
+120 staff trial 2: cp_sat 0.551s / 100.0%, milp 0.322s / 100.0%
+120 staff trial 3: milp 0.305s / 100.0%, cp_sat 0.626s / 100.0%
+Saved docs/solver_scale_benchmark.json
