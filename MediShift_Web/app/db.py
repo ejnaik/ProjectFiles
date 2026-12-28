@@ -11,6 +11,20 @@ POSTGRES = DATABASE_URL.startswith(("postgresql://", "postgres://"))
 DEMO = os.getenv("MEDISHIFT_DEMO", "0" if POSTGRES else "1") == "1"
 ROLES = ("Doctor", "Nurse", "Pharmacist", "Lab Tech")
 SHIFTS = ("Morning", "Evening", "Night")
+DEMO_PASSWORD = "DemoShift!2026"
+# Representative synthetic accounts; the access role and linked staff profile
+# together determine the portal. Never seeded in non-demo deployments.
+DEMO_ACCOUNTS = (
+    ("admin@medishift.demo", "Demo Administrator", "Admin", None, "Administrator"),
+    ("operations@medishift.demo", "Demo Operations Manager", "Operations Manager", None, "Operations Manager"),
+    ("reception@medishift.demo", "Demo Receptionist", "Reception", None, "Receptionist"),
+    ("hr@medishift.demo", "Demo HR Manager", "HR", None, "HR Manager"),
+    ("finance@medishift.demo", "Demo Finance Manager", "Finance", None, "Finance Manager"),
+    ("doctor@medishift.demo", "Nisha Rao", "Staff", "s02", "Doctor"),
+    ("nurse@medishift.demo", "Kabir Singh", "Staff", "s08", "Nurse"),
+    ("pharmacist@medishift.demo", "Riya Bose", "Staff", "s15", "Pharmacist"),
+    ("lab@medishift.demo", "Aman Jain", "Staff", "s18", "Lab Technician"),
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS staff_profiles (
@@ -118,7 +132,7 @@ def initialize():
             if statement.strip(): db.execute(statement)
         db.execute("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT NOT NULL)")
         versions = {row["version"] for row in db.all("SELECT version FROM schema_migrations")}
-        if versions - {1, 2}:
+        if versions - {1, 2, 3}:
             raise RuntimeError("Database schema is newer than this application.")
         if 1 not in versions:
             db.execute("INSERT INTO schema_migrations VALUES (?,?)", (1, now()))
@@ -128,13 +142,18 @@ def initialize():
             db.execute("CREATE INDEX IF NOT EXISTS ix_forecast_created ON forecast_runs(created_at)")
             db.execute("CREATE INDEX IF NOT EXISTS ix_audit_created ON audit_log(created_at)")
             db.execute("INSERT INTO schema_migrations VALUES (?,?)", (2, now()))
+        if 3 not in versions:
+            db.execute("ALTER TABLE appointments ADD COLUMN nurse_id TEXT REFERENCES staff_profiles(id)")
+            db.execute("CREATE UNIQUE INDEX IF NOT EXISTS ix_appointment_nurse_slot ON appointments(nurse_id,day,time_slot) WHERE nurse_id IS NOT NULL")
+            db.execute("CREATE INDEX IF NOT EXISTS ix_appointment_doctor_day ON appointments(doctor_id,day)")
+            db.execute("INSERT INTO schema_migrations VALUES (?,?)", (3, now()))
         if production() and (db.one("SELECT key FROM operational_state WHERE key=?", ("demo_seeded",))
                 or db.one("SELECT email FROM user_accounts WHERE email=?", ("admin@medishift.demo",))):
             raise RuntimeError("A demo database cannot be opened in production.")
         if not db.one("SELECT email FROM user_accounts LIMIT 1"):
             if DEMO:
                 db.execute("INSERT INTO user_accounts VALUES (?,?,?,?,?,?)",
-                           ("admin@medishift.demo","Demo Administrator",hash_password("DemoShift!2026"),"Admin",None,1))
+                           ("admin@medishift.demo","Demo Administrator",hash_password(DEMO_PASSWORD),"Admin",None,1))
             else:
                 email=os.getenv("ADMIN_EMAIL","").strip().lower()
                 password=os.getenv("ADMIN_PASSWORD","")
@@ -145,6 +164,9 @@ def initialize():
         if DEMO and not db.one("SELECT key FROM operational_state WHERE key=?",("demo_seeded",)):
             seed(db)
             db.execute("INSERT INTO operational_state VALUES (?,?)",("demo_seeded","true"))
+        if DEMO and not db.one("SELECT key FROM operational_state WHERE key=?",("demo_portals_seeded",)):
+            seed_portals(db, hash_password)
+            db.execute("INSERT INTO operational_state VALUES (?,?)",("demo_portals_seeded","true"))
 
 def seed(db):
     import random, math
@@ -175,5 +197,25 @@ def seed(db):
                 db.execute("INSERT INTO shift_requirements VALUES (?,?,?,?,?)",(d,shift,role,needed,0))
     db.execute("INSERT INTO candidates VALUES (?,?,?,?,?,?,?)",
                ("candidate@example.test","Demo Candidate","Nurse","Junior","Applied",0,0))
-    db.execute("INSERT INTO appointments VALUES (?,?,?,?,?,?,?)",
+    db.execute("INSERT INTO appointments (id,patient_ref,day,time_slot,doctor_id,type,status) VALUES (?,?,?,?,?,?,?)",
                ("demo-visit","VISIT-001",today.isoformat(),"09:00","s01","Consultation","Scheduled"))
+
+def seed_portals(db, hash_password):
+    # Respect pre-existing accounts and staff links when upgrading a live demo.
+    for email,name,access,staff_id,label in DEMO_ACCOUNTS[1:]:
+        if db.one("SELECT email FROM user_accounts WHERE email=?", (email,)):
+            continue
+        if staff_id:
+            profile=db.one("SELECT name,role FROM staff_profiles WHERE id=? AND active=1", (staff_id,))
+            expected_role="Lab Tech" if label=="Lab Technician" else label
+            if not profile or profile["role"]!=expected_role or db.one("SELECT email FROM user_accounts WHERE staff_id=?",(staff_id,)):
+                continue
+            name=profile["name"]
+        db.execute("INSERT INTO user_accounts VALUES (?,?,?,?,?,?) ON CONFLICT DO NOTHING",
+                   (email,name,hash_password(DEMO_PASSWORD),access,staff_id,1))
+    # A separate shared visit demonstrates both clinical portals, preserving older bookings.
+    if (db.one("SELECT id FROM staff_profiles WHERE id='s02' AND role='Doctor' AND active=1")
+            and db.one("SELECT id FROM staff_profiles WHERE id='s08' AND role='Nurse' AND active=1")):
+        db.execute("""INSERT INTO appointments (id,patient_ref,day,time_slot,doctor_id,type,status,nurse_id)
+                    VALUES (?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING""",
+                   ("demo-team-visit","VISIT-002",date.today().isoformat(),"10:30","s02","Consultation","Scheduled","s08"))

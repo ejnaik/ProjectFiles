@@ -13,7 +13,7 @@ The original Room DAO/schema was mapped to portable, normalized SQL. All SQL val
 | forecast_runs | Created time, history cutoff, stored JSON results and source fingerprint |
 | roster_runs | Seven-day run lifecycle, saved solver metrics, input hash |
 | final_roster | Assignment rows per run, staff and day (one shift/day) |
-| appointments | Non-identifying visit reference; doctor, date/time, type and status |
+| appointments | Non-identifying visit reference; doctor, optional assigned nurse, date/time, type and status |
 | candidates | HR status and compensation plan |
 | emails | Internal messaging with sender/recipient FK, timestamp and read status |
 | operational_state | Persisted scenario results and demo initialization |
@@ -21,7 +21,7 @@ The original Room DAO/schema was mapped to portable, normalized SQL. All SQL val
 
 Key relationships:
 - staff_profiles 1 → many final_roster; roster_runs 1 → many final_roster.
-- staff_profiles 1 → many appointments; user_accounts optional staff link.
+- staff_profiles 1 → many appointments via doctor_id and optional nurse_id; user_accounts has a unique optional staff link.
 - user_accounts 1 → many sessions; email sender/recipient references user_accounts.
 - Forecast and roster JSON hold versioned results alongside normalized inputs and assignments.
 
@@ -51,6 +51,6 @@ FROM candidates GROUP BY status,role;
 
 Startup CREATE TABLE IF NOT EXISTS is suitable for this prototype, not a replacement for versioned schema migrations. Use a migration tool, restricted DB roles, database encryption, row/tenant scoping if needed and tested backups for production.
 
-## Release 1.4 schema migrations
+## Schema migrations
 
-`schema_migrations` records versions 1 and 2. Initialization is transactional and rejects unknown future versions. Version 2 adds a unique non-null staff account link and indexes for staff roster, audit and forecast queries. Back up existing databases before upgrading; duplicate linked profiles must be resolved before migration. PostgreSQL read transactions use repeatable-read read-only snapshots; write operations keep the existing advisory transaction lock.
+`schema_migrations` records versions 1, 2 and 3. Initialization is transactional and rejects unknown future versions. Version 3 adds a nullable nurse foreign key, an index for doctor/date lookup, and a unique non-null nurse/date/start-time index without replacing existing appointments. Version 2 adds a unique non-null staff account link and indexes for staff roster, audit and forecast queries. Back up existing databases before upgrading; duplicate linked profiles must be resolved before migration. PostgreSQL read transactions use repeatable-read read-only snapshots; write operations keep the existing advisory transaction lock.

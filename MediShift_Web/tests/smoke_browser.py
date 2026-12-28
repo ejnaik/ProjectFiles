@@ -36,7 +36,7 @@ def main():
                 if server.poll() is not None:
                     log.seek(0); raise RuntimeError(log.read())
                 with sync_playwright() as p:
-                    browser=p.chromium.launch()
+                    browser=p.chromium.launch(executable_path=os.getenv("MEDISHIFT_CHROMIUM") or None)
                     page=browser.new_page(viewport={"width":1440,"height":1000})
                     errors=[]
                     page.on("pageerror",lambda exc: errors.append(str(exc)))
@@ -44,7 +44,7 @@ def main():
                     page.goto(url)
                     page.locator("#demoFill").click()
                     page.get_by_role("button",name="Sign in").click()
-                    expect(page.get_by_role("heading",name="Operations overview")).to_be_visible(timeout=30_000)
+                    expect(page.get_by_role("heading",name="Administration overview")).to_be_visible(timeout=30_000)
                     page.locator('[data-page="forecast"]').click()
                     page.locator("#train").click()
                     expect(page.get_by_role("heading",name="Model leaderboard")).to_be_visible(timeout=120_000)
@@ -56,6 +56,39 @@ def main():
                     page.locator("[data-roster-draft]").first.click()
                     page.locator("#publishRoster").click()
                     expect(page.get_by_text("Roster published.",exact=True)).to_be_visible(timeout=30_000)
+                    def switch(role,heading):
+                        page.locator("#logout").click()
+                        expect(page.get_by_role("heading",name="Welcome back")).to_be_visible()
+                        page.locator("#demoRole").select_option(role+"@medishift.demo")
+                        page.locator("#demoFill").click()
+                        page.get_by_role("button",name="Sign in").click()
+                        expect(page.get_by_role("heading",name=heading)).to_be_visible(timeout=30_000)
+                    switch("reception","Reception workspace")
+                    expect(page.locator('[data-page="forecast"]')).to_have_count(0)
+                    page.locator('[data-page="appointments"]').click()
+                    page.locator('[name="patient_ref"]').fill("PORTAL-BROWSER-VISIT")
+                    page.locator('[name="doctor_id"]').select_option("s02")
+                    page.locator('[name="nurse_id"]').select_option("s08")
+                    page.locator('[name="time_slot"]').fill("14:15")
+                    page.get_by_role("button",name="Schedule visit").click()
+                    expect(page.get_by_text("Appointment booked.",exact=True)).to_be_visible()
+                    expect(page.get_by_text("PORTAL-BROWSER-VISIT",exact=True)).to_be_visible()
+                    for role,heading in (("doctor","Welcome, Nisha"),("nurse","Welcome, Kabir")):
+                        switch(role,heading)
+                        expect(page.locator("#workspace")).to_have_attribute("data-portal",role)
+                        expect(page.locator('[data-page="appointments"]')).to_have_count(0)
+                        page.locator('[data-page="myAppointments"]').click()
+                        expect(page.get_by_text("PORTAL-BROWSER-VISIT",exact=True)).to_be_visible()
+                        expect(page.locator("[data-edit-appt]")).to_have_count(0)
+                        expect(page.get_by_text("VISIT-001",exact=True)).to_have_count(0)
+                        page.locator('[data-page="mySchedule"]').click()
+                        expect(page.get_by_role("heading",name="My schedule")).to_be_visible()
+                        expect(page.locator(".personal-day")).to_have_count(7)
+                    for role,heading in (("pharmacist","Welcome, Riya"),("lab","Welcome, Aman"),
+                                          ("hr","HR workspace"),("finance","Finance workspace"),("operations","Operations overview")):
+                        switch(role,heading)
+                        expect(page.locator('[data-page="accounts"]')).to_have_count(0)
+                    switch("admin","Administration overview")
                     page.locator('[data-page="security"]').click()
                     page.locator('[name="current_password"]').fill("DemoShift!2026")
                     page.locator('[name="new_password"]').fill("Changed-Password-Test-2026")
@@ -63,7 +96,7 @@ def main():
                     page.get_by_role("button",name="Change password").click()
                     expect(page.get_by_role("heading",name="Welcome back")).to_be_visible(timeout=30_000)
                     assert not errors,errors
-                    print("Chromium login, ML forecast, dual-solver drafts, publication and password rotation passed.")
+                    print("Chromium: nine portals, appointment handoff, personal schedule, forecast, solver publication and account rotation passed.")
                     browser.close()
             finally:
                 server.terminate()
