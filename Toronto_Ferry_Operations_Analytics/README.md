@@ -4,6 +4,8 @@
 
 An end-to-end terminal-level decision-support project using a 10+ year historical ticket activity snapshot. The objective is to understand demand, identify operational peaks, forecast daily requirements, and evaluate hypothetical resource-allocation policies.
 
+**Live Application:** [Launch FerryOps Intelligence — Streamlit](https://ferryops-intelligence.onrender.com)
+
 [**Interactive offline dashboard**](outputs/dashboard.html) · [Exploratory notebook](notebooks/FerryOps_Analysis.ipynb) · [Business findings](docs/BUSINESS_FINDINGS.md) · [Methodology](docs/METHODOLOGY.md) · [SQL analysis](sql/analysis.sql) · [Power BI guide](docs/POWER_BI_GUIDE.md)
 
 > Download the HTML dashboard and open it in a browser. GitHub's file preview displays the source; the downloaded dashboard works offline. No third-party JavaScript or API keys are required.
