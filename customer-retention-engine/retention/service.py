@@ -58,21 +58,58 @@ class Engine:
            "decision_note":"Research score only. Low minority-event discrimination; do not authorize outreach from score alone."}
         self.cohort.save_score(result,self.revisions[model]);return result
 
-    def plan(self,id,model):
-        c=self.case(id);scored=self.score(id,model)
+    def plan(self,id,model,scored=None,use_openai=False):
+        c=self.case(id);scored=scored if scored is not None else self.score(id,model)
         base=self.agent.plan(c,scored)
         self.cohort.save_plan(id,model,self.revisions[model],base)
-        return base
+        return self._draft(c,scored,base,model) if use_openai else base
 
-    def plan_openai(self,id,model):
-        c=self.case(id);scored=self.score(id,model)
-        base=self.agent.plan(c,scored)
-        self.cohort.save_plan(id,model,self.revisions[model],base)
-        # The authoritative, persisted policy decision remains deterministic.
-        try:return self.agent.openai_draft(c,scored,base)
+    def openai_configured(self):
+        # No persistent ledger = no paid public requests. Fail closed even if
+        # an API key happens to be present in a non-persistent local demo.
+        return bool(os.getenv("OPENAI_API_KEY") and self.cohort.persistent
+                    and hasattr(self.cohort,"reserve_draft"))
+
+    def _draft(self,c,scored,base,model):
+        def fallback(status):
+            return base|{"llm_status":status,"draft_mode":"Canonical policy template (no new OpenAI draft)"}
+        # Public users cannot send arbitrary prompts or trigger calls for the
+        # private full cohort. Only the fixed published featured cases qualify.
+        if not self.openai_configured():return fallback("not_configured")
+        if c["id"] not in self.cases:return fallback("not_featured")
+        provider=os.getenv("OPENAI_MODEL","gpt-4o-mini") or "gpt-4o-mini"
+        # Invalidate on input/model/policy/prompt changes. The digest, not
+        # the source data, goes into the separate bounded cache ledger.
+        key=hashlib.sha256(json.dumps({
+            "prompt_version":"openai-internal-v1","case":c["id"],"model":model,
+            "revision":self.revisions[model],"provider":provider,"policy":base,
+            "low_rating":c.get("review_score") is not None and c["review_score"]<=2,
+            "delay":bool(c["late_delivered"] or c["overdue_open"]),
+            "drivers":[(d["feature"],d["contribution"]>0) for d in scored["drivers"][:4]]
+        },sort_keys=True).encode()).hexdigest()
+        try:status,value=self.cohort.reserve_draft(key)
+        except Exception:return fallback("unavailable")
+        if status=="cached":
+            return base|value|{"llm_status":"cached","draft_mode":"Previously generated OpenAI draft — cached, human review required"}
+        if status!="reserved":return fallback(status)
+        try:
+            result=self.agent.openai_draft(c,scored,base)
+            # Only the already-validated fields are cached, never the prompt,
+            # scores, credentials or authoritative decision in the cache.
+            fields={k:result[k] for k in ("unverified_llm_draft","openai_explanation","openai_model")}
         except Exception:
-            # No exception text or provider secrets are exposed to users.
-            return base|{"llm_status":"unavailable","draft_mode":"Canonical policy template (OpenAI unavailable)"}
+            # No exceptions or provider credentials appear in responses/logs.
+            try:self.cohort.finish_draft(value)
+            except Exception:pass
+            return fallback("unavailable")
+        try:self.cohort.finish_draft(value,fields)
+        except Exception:pass  # The reservation remains charged against the budget.
+        return result
+
+    def analyze(self,id,model,use_openai=True):
+        """One API request executes scoring, SHAP, retrieval, and optional LLM."""
+        score=self.score(id,model)
+        return {"score":score,"plan":self.plan(id,model,score,use_openai=use_openai)}
 
 
 @lru_cache(maxsize=1)

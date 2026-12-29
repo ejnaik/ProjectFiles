@@ -1,4 +1,4 @@
-# Version 4 — PostgreSQL + OpenAI integration
+# Version 4.2 — PostgreSQL + automatic OpenAI integration
 
 ## Architectural changes
 
@@ -11,7 +11,8 @@ flowchart TD
     B -->|Local PostgreSQL only| D
     D --> E[XGBoost and native TreeSHAP]
     E --> F[LangChain policy retrieval and safeguards]
-    F --> G[Optional authenticated OpenAI structured draft]
+    F --> G[Automatic bounded OpenAI structured draft]
+    G -->|Validated draft cache and attempt ledger| D
     F --> H[ROI-constrained MILP]
     E -->|Model-versioned records and SHAP rows| D
     F -->|Canonical plan| D
@@ -31,11 +32,12 @@ flowchart TD
 | retention_plans | Canonical human-advisory plan keyed by case/model/revision/policy version |
 | retention_campaigns | Scenario, budget, minimum ROI, simulated net return, aggregate decision output, prospective experiment design |
 | optimized_actions | Sampled solver actions from a campaign (at most 50 per existing API response), never an execution record |
+| openai_draft_attempts | Persistent capped attempt ledger and validated, separately labeled AI draft cache |
 | seed_versions | Idempotent versioned data seeding |
 
 Composite primary and foreign keys include cohort scope. Scoped indexes support filtering/risk sorting. Named SQLAlchemy queries bind parameters. Startup creates only the **retention** schema and its tables, inside a transaction guarded by a PostgreSQL advisory lock. Public campaign writes deduplicate identical parameter combinations and keep the most recent 200 distinct simulations per cohort; repeated runs increment counters. This is a portfolio audit summary, not an immutable production event log. Model scores and SHAP use fitted artifacts; no retraining or new measured accuracy claim.
 
-The original 6,756 row-level cohort is generated locally from validated artifacts. Only the original 12 featured cases can be loaded into a non-loopback PostgreSQL destination, even if a private archive is present. The 40,304-customer portfolio and full holdout results remain published only in aggregate. Raw orders, original IDs, review text and live OpenAI drafts are not persisted to the hosted database. We do not invent experiment treatment outcomes.
+The original 6,756 row-level cohort is generated locally from validated artifacts. Only the original 12 featured cases can be loaded into a non-loopback PostgreSQL destination, even if a private archive is present. The 40,304-customer portfolio and full holdout results remain published only in aggregate. Raw orders, original IDs and review text are not persisted to the hosted database. The separate, bounded AI ledger caches only validated internal draft/explanation text, provider model and a digest of the input; the canonical plan table remains authoritative. We do not invent experiment treatment outcomes.
 
 ## Local setup
 
@@ -59,17 +61,15 @@ One active free PostgreSQL instance is allowed per Render workspace; the existin
 
 ## OpenAI integration
 
-The default public route is still deterministic LangChain + FAISS policy retrieval. OpenAI is used only for a separately requested **internal analyst draft and SHAP explanation**, with Pydantic Structured Outputs (GPT-4o mini by default, configurable with server-side `OPENAI_MODEL`). It is never free-form policy selection: the returned policy ID must match the retrieved policy; the response is limited in length, explicitly unverified, and never authorizes any offer, refund or outreach. The canonical plan is always preserved. Provider refusal, timeout or invalid output returns the canonical plan with a clear unavailable status. Historical Qwen extraction remains the measured pilot; OpenAI drafting does **not** establish improved classification or churn recall.
+The dashboard has a single **Analyze customer & generate plan** button. POST /analyze runs model inference and exact native TreeSHAP, retrieves the eligible policy in LangChain + FAISS, persists the canonical plan, and automatically requests (or reuses) a structured OpenAI internal draft. The result is accompanied by a specific status: generated, cached, unconfigured, unavailable, limit, cooldown, busy, or not featured. There is no operator credential field or browser storage. Legacy POST /score and POST /retention-plan (canonical unless use_openai is true) remain available.
 
-For live calls enter these **server-side Render environment variables**, not GitHub files or Actions secrets:
+The existing server-side environment needs only OPENAI_API_KEY and RETENTION_DATABASE_URL for automatic drafting; OPENAI_MODEL (default gpt-4o-mini) is optional. Never put the API key in GitHub or the dashboard. The unused legacy operator token is not read by the application. With no configured key or no persistent PostgreSQL ledger, analysis still works and returns the canonical policy without a provider call.
 
-- `OPENAI_API_KEY`: your own OpenAI API project key.
-- `RETENTION_OPERATOR_TOKEN`: a separate random token of at least 32 characters. Generate locally with `python -c "import secrets; print(secrets.token_urlsafe(32))"` and keep private.
-- Optional `OPENAI_MODEL=gpt-4o-mini`.
+**Bounded paid demo.** Public visitors can initiate requests for only the 12 published featured cases and their fixed, available model choices, not arbitrary inputs. A versioned digest includes the model artifact, exact coarse evidence, policy, prompt revision and provider. A previously generated valid draft is reused without any new API request; cache hits still work when the budget is exhausted. The isolated PostgreSQL ledger uses an advisory transaction lock to reserve attempts before network calls, ensuring duplicates/concurrent requests and service restarts cannot reset the budget. Limits: 24 new attempts per UTC calendar day, 100 lifetime attempts per retained database, at most 2 per digest with a five-minute cooldown, and 2 concurrent recent reservations. The lifetime budget does not reset without an intentional administrator action; avoid deleting this ledger. Failed/time-out calls count. These are application call-count limits, not a dollar guarantee; use a dedicated OpenAI project and monitor its spending. The provider uses bounded output (350 tokens), a 15-second timeout and zero automatic retries. Unconfigured credentials, exhausted quota, invalid output, refusal or transient failures fall back to the canonical policy.
 
-After redeploy, health reports only whether both required secrets are configured; no values are exposed. The dashboard provides a clearly labeled recorded OpenAI example (OL-001, P06, generated during the 29 December 2026 live test) that does not invoke the provider. For live drafts, expand **Live OpenAI draft**, copy the value of `RETENTION_OPERATOR_TOKEN` from Render → Environment (not `OPENAI_API_KEY`), paste it into the password field, and select **Unlock live drafting (free)**. The `/operator/verify` endpoint validates it without spending an OpenAI call or consuming the request quota. The token remains only in page memory until you click Lock or reload/close the page. Calculate risk for a selected customer and click Generate live OpenAI draft. Each actual call independently revalidates the credential. The password field is cleared after verification; the server checks it using constant-time comparison. The application limits live calls to eight per rolling hour per process, with short output, timeout and zero automatic retries. A restart resets this process-local limit; set a spending limit in your OpenAI project as well. OpenAI calls can incur separate API charges. The provider receives only policy text, coarse categorical service evidence and SHAP feature names/directions, never case IDs, raw reviews, dates, exact payment values or model feature vectors. The API requests non-storage of generated completions; provider data-processing policies still apply.
+OpenAI receives only the fixed illustrative policy, coarse categorical service evidence and SHAP feature names/directions, never case IDs, raw reviews, dates, exact payments or vectors. Strict Pydantic Structured Outputs must return the exact retrieved policy ID and bounded draft/explanation strings. Only those validated text fields and model name are stored in the separate cache, not the prompt or authoritative plan. The provider request opts out of storing completions. Output remains unverified, and no outreach, refund or offer is authorized or executed. Historic Qwen extraction remains the measured pilot; OpenAI drafting does not establish improved classification, retention uplift or churn recall.
 
-Unauthorized public calls cannot invoke the paid provider. No API key is in source, UI, history, logs or GitHub. Offline contract tests mock the provider and validate authentication, returned schema, mismatch fallback and rate limit; an actual authorized OpenAI call can be checked after the operator supplies the key and token.
+The separate recorded example is labeled as historical, not a new request or the currently selected customer's draft. Tests mock the provider and use a disposable PostgreSQL database to verify atomic reservations, persistent cache hits after restart, limits, invalid-policy fallback, and a one-click browser flow without secrets. Actual live generation requires an active API account and current quota.
 
 ## Interview focus
 

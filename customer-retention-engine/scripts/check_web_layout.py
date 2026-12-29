@@ -60,58 +60,38 @@ def check_boxes(page, with_plan):
         assert plan["scroll"] <= plan["client"] + 1, sizes
 
 
-def check_operator(page, url, token):
-    """Local-only browser exercise; intercept paid requests to avoid external calls."""
+def check_automatic(page, url):
+    """Mock only provider output; exercise one-click browser flow with no secrets."""
     from urllib.parse import urlparse
-    assert urlparse(url).hostname in ("127.0.0.1", "localhost", "::1"), "Local test only"
-    assert token == "test-operator-token-which-is-never-a-real-secret", "Use only the documented fake test token"
-    page.locator("#operatorPanel summary").click()
-    assert page.locator("#unlockBtn").is_disabled()
-    assert not page.locator("#llmBtn").is_visible()
-    page.fill("#operatorToken","wrong-token")
-    page.click("#unlockBtn")
-    page.wait_for_function("document.querySelector('#llmAvailability').textContent.includes('Invalid or missing')")
-    assert page.locator("#operatorToken").input_value()==""
-    page.fill("#operatorToken",token)
-    page.click("#unlockBtn")
-    page.wait_for_function("document.querySelector('#operatorBadge').textContent==='Unlocked'")
-    assert page.locator("#operatorToken").input_value()==""
-    assert page.locator("#llmBtn").is_enabled()
-    base_url=url.split("/dashboard")[0].rstrip("/")
-    canonical = page.request.post(base_url+"/retention-plan", data={"customer_id":"OL-005","model":"full_tabular","use_openai":False}).json()
-    paid_requests=[]
-    def mock_paid(route):
+    assert urlparse(url).hostname in ("127.0.0.1", "localhost", "::1")
+    base=url.split("/dashboard")[0].rstrip("/")
+    body={"customer_id":"OL-005","model":"full_tabular"}
+    canonical=page.request.post(base+"/retention-plan",data=body).json()
+    score=page.request.post(base+"/score",data=body).json()
+    requested=[]
+    def mock_analysis(route):
         req=route.request
-        payload=req.post_data_json
-        if not payload.get("use_openai"):
-            assert "x-operator-token" not in req.headers
-            route.continue_();return
-        assert req.headers.get("x-operator-token")==token
-        paid_requests.append(payload)
-        route.fulfill(status=200,json=canonical|{"llm_status":"generated","unverified_llm_draft":"Mocked local browser test draft.","openai_explanation":"Mocked test only.","draft_mode":"OpenAI test stub"})
-    page.route("**/retention-plan",mock_paid)
-    page.click("#llmBtn")
-    page.get_by_text("Mocked local browser test draft.",exact=True).wait_for()
-    assert len(paid_requests)==1
+        assert "x-operator-token" not in req.headers
+        requested.append(req.post_data_json)
+        route.fulfill(status=200,json={"score":score,"plan":canonical|{"llm_status":"generated",
+            "unverified_llm_draft":"Mocked local browser test draft.","openai_explanation":"Mocked test only.","draft_mode":"OpenAI test stub"}})
+    page.route("**/analyze",mock_analysis)
     page.select_option("#caseSelect","OL-005")
-    assert page.locator("#llmBtn").is_disabled()
+    page.select_option("#modelSelect","full_tabular")
     page.click("#scoreBtn")
-    page.locator(".shap-row").first.wait_for()
-    page.click("#planBtn")
-    page.locator("#plan .plan").wait_for()
-    assert page.locator("#operatorBadge").inner_text()=="Unlocked"
-    page.click("#llmBtn")
     page.get_by_text("Mocked local browser test draft.",exact=True).wait_for()
-    assert len(paid_requests)==2
+    assert len(requested)==1 and requested[0]==body
+    assert "Live OpenAI draft generated" in page.locator("#llmAvailability").inner_text()
+    assert page.locator("#operatorToken").count()==0
+    check_boxes(page,True)
+    page.select_option("#modelSelect","full_bert")
+    assert not page.locator("#plan").is_visible()
     assert page.evaluate("Object.keys(localStorage).length === 0 && Object.keys(sessionStorage).length === 0")
-    page.click("#lockBtn")
-    assert page.locator("#operatorBadge").inner_text()=="Locked"
-    assert not page.locator("#llmBtn").is_visible()
-    page.unroute("**/retention-plan",mock_paid)
-    print("PASS: blank/invalid token, free unlock, paid-stub request, repeated drafts, reset, lock, and no browser storage",flush=True)
+    page.unroute("**/analyze",mock_analysis)
+    print("PASS: one-click OpenAI-stub draft, no credentials, case reset and no browser storage",flush=True)
 
 
-def run(url, chromium=None, screenshots=None, operator_test_token=None):
+def run(url, chromium=None, screenshots=None, automatic_test=False):
     with sync_playwright() as playwright:
         kwargs = {"headless": True}
         if chromium:
@@ -121,9 +101,9 @@ def run(url, chromium=None, screenshots=None, operator_test_token=None):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         response=page.goto(url, wait_until="domcontentloaded", timeout=90000)
-        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v7'
+        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v8'
         assert 'no-store' in response.headers.get('cache-control','')
-        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v7'
+        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v8'
         page.locator("#caseSelect option").filter(has_text="OL-005").wait_for(state="attached")
         page.select_option("#caseSelect", "OL-005")  # Support/refund case in the reported screenshot.
         verified = 0
@@ -173,7 +153,7 @@ def run(url, chromium=None, screenshots=None, operator_test_token=None):
         customer="OL-6756" if scope=="full_historical" else "OL-012"
         page.fill("#cohortSearch",customer);page.click("#cohortApply")
         page.locator(f'#cohortRows button[data-id="{customer}"]').wait_for()
-        with page.expect_response(lambda r:r.url.endswith("/score") and r.ok):
+        with page.expect_response(lambda r:r.url.endswith("/analyze") and r.ok):
             page.locator(f'#cohortRows button[data-id="{customer}"]').click()
         page.wait_for_function("(id)=>document.querySelector('#caseSelect').value===id",arg=customer)
         page.locator(".shap-row").first.wait_for()
@@ -192,7 +172,7 @@ def run(url, chromium=None, screenshots=None, operator_test_token=None):
             page.wait_for_function("document.querySelector('#storageBadge').textContent.includes('PostgreSQL')")
             page.wait_for_function("!document.querySelector('#historyRows').textContent.includes('No saved simulations') && document.querySelector('#historyRows tr') !== null")
         else:page.wait_for_function("document.querySelector('#storageBadge').textContent.includes('In-memory')")
-        if not health["openai_configured"]:assert not page.locator("#operatorPanel").is_visible()
+        assert page.locator("#operatorToken").count()==0
         # Public example never needs a token or a live API request.
         page.click("#exampleBtn")
         assert page.locator("#savedDraft").is_visible()
@@ -200,7 +180,7 @@ def run(url, chromium=None, screenshots=None, operator_test_token=None):
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+1")
         page.click("#exampleBtn")
         assert not page.locator("#savedDraft").is_visible()
-        if operator_test_token:check_operator(page,url,operator_test_token)
+        if automatic_test:check_automatic(page,url)
         assert not errors, errors
         browser.close()
         print(f"PASS: {verified} responsive score/plan combinations; no JavaScript errors.")
@@ -211,6 +191,6 @@ if __name__ == "__main__":
     parser.add_argument("--url", default="http://127.0.0.1:8000")
     parser.add_argument("--chromium")
     parser.add_argument("--screenshots",type=Path)
-    parser.add_argument("--operator-test-token", help="Local-only fake token: test-operator-token-which-is-never-a-real-secret")
+    parser.add_argument("--automatic-test",action="store_true",help="Local-only browser mock test")
     args = parser.parse_args()
-    run(args.url,args.chromium,args.screenshots,args.operator_test_token)
+    run(args.url,args.chromium,args.screenshots,args.automatic_test)

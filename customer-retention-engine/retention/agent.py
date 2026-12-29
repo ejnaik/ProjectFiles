@@ -82,7 +82,7 @@ class RetentionAgent:
         return base
 
     def openai_draft(self,case,scored,base):
-        """Operator-only, structured OpenAI draft after deterministic retrieval.
+        """Bounded, structured OpenAI draft after deterministic retrieval.
 
         The provider receives illustrative policy + coarse, derived evidence;
         never original IDs, review text, exact payment, cutoff, or vector data.
@@ -90,7 +90,7 @@ class RetentionAgent:
         from langchain_openai import ChatOpenAI
         from langchain_core.prompts import ChatPromptTemplate
         api_key=os.environ["OPENAI_API_KEY"]
-        model=os.getenv("OPENAI_MODEL","gpt-4o-mini")
+        model=os.getenv("OPENAI_MODEL","gpt-4o-mini") or "gpt-4o-mini"
         llm=ChatOpenAI(base_url="https://api.openai.com/v1",api_key=api_key,model=model,
             temperature=0,max_tokens=350,timeout=15,max_retries=0,model_kwargs={"store":False})
         structured=llm.with_structured_output(OpenAIDraft,method="json_schema",strict=True)

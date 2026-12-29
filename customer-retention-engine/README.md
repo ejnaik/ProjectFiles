@@ -6,11 +6,11 @@ This replaces the earlier telecom/synthetic complaint experiment with a fresh, e
 
 [Live browser dashboard](https://customer-retention-engine-zxdz.onrender.com) · [FastAPI documentation](https://customer-retention-engine-zxdz.onrender.com/docs) · [Original technical report (PDF)](docs/Olist_Retention_Engine_Technical_Report.pdf) · [Version 3 research & decision report](docs/decision_optimization.md)
 
-## Version 4 — PostgreSQL persistence and protected OpenAI drafting
+## Version 4.2 — PostgreSQL persistence and automatic OpenAI drafting
 
 - PostgreSQL via SQLAlchemy/Psycopg, with separate customer, aggregate feature, model-vector, prediction, SHAP, plan and simulated campaign/action tables. Versioned upserts retain model provenance and counts, while public history exposes aggregate campaign summaries only.
 - Real database queries drive customer exploration, inference and ROI allocation. The demo remains available without a configured database, explicitly non-persistent. Local full cohort data remain private; remote databases seed only the original 12 featured examples.
-- Optional OpenAI structured analyst draft uses retrieved policy and coarse evidence through LangChain (default GPT-4o mini), behind a separate operator token and request limit. The canonical plan remains authoritative and no live provider call runs by default. Public visitors can view a clearly labeled recorded OpenAI example at no cost; owners unlock live drafting once per page with the Render operator token (not the API key).
+- One-click customer analysis runs XGBoost, native TreeSHAP, LangChain + FAISS retrieval and a structured OpenAI draft automatically (default GPT-4o mini). The existing server-side API key and PostgreSQL are sufficient; visitors never paste a token or key. A persistent cache and fixed global quotas bound API spending; canonical plans remain authoritative and available if the LLM is unavailable.
 - [PostgreSQL and OpenAI technical/deployment guide](docs/postgresql_openai.md) · [SQL query samples](sql/analytics.sql) · [Local Docker PostgreSQL](docker-compose.yml)
 
 ## Version 3 — stronger evidence and decision science
@@ -90,10 +90,10 @@ PostgreSQL (SQLAlchemy) → FastAPI / HTML dashboard / local Streamlit
 Policy-eligible internal review → constrained MILP + experiment planning
    |
    v
-PostgreSQL model-versioned predictions / SHAP / canonical plans / simulation history
+PostgreSQL model-versioned predictions / SHAP / canonical plans / bounded AI draft cache / simulation history
 ```
 
-The free Render service uses seven small fitted XGBoost model artifacts and precomputed vectors for 12 featured examples. The local research build supports all 6,756 historical test cases via a derived, locally generated private gzip JSON feature archive and local PostgreSQL (legacy SQLite archive import remains supported only for local compatibility). It does not load E5 or Qwen at runtime, expose raw reviews, store original customer hashes or execute outreach. Selecting a case executes real XGBoost inference and exact native TreeSHAP; the LCEL policy workflow executes on demand. The eight-category Qwen classifier remains the measured pilot. The optional operator-protected live OpenAI draft is separate from model evaluation, and is unverified and human-reviewed.
+The free Render service uses seven small fitted XGBoost model artifacts and precomputed vectors for 12 featured examples. The local research build supports all 6,756 historical test cases via a derived, locally generated private gzip JSON feature archive and local PostgreSQL (legacy SQLite archive import remains supported only for local compatibility). It does not load E5 or Qwen at runtime, expose raw reviews, store original customer hashes or execute outreach. Analyzing a case executes real XGBoost inference, exact native TreeSHAP and the LCEL policy workflow in one request. The eight-category Qwen classifier remains the measured pilot. Automatic OpenAI drafting is restricted to the fixed featured cases, has no arbitrary prompt input and is separate from model evaluation. Outputs remain unverified and require human review.
 
 The service recovery playbook is educational, **not actual Olist policy**. Contact consent is unknown; the guard forbids automated outreach, discounts, refunds and authorizations. Review text categories are model suggestions, not confirmed issues or evidence of future cancellation.
 

@@ -5,7 +5,7 @@ are qualified by the dedicated schema. Only published featured data is seeded
 to non-local databases. There are no raw Olist identifiers or review messages.
 """
 import hashlib,json
-from datetime import date
+from datetime import date,datetime,timedelta,timezone
 from pathlib import Path
 from sqlalchemy import (MetaData,Table,Column,String,Integer,Float,Boolean,DateTime,Date,
     Text,ForeignKeyConstraint,Index,select,func,create_engine,text,delete)
@@ -56,6 +56,21 @@ actions=Table("optimized_actions",metadata,Column("scope",String(24),primary_key
     Column("simulated_roi",Float,nullable=False),Column("value_segment",String(16)),
     ForeignKeyConstraint(["scope","run_id"],[f"{SCHEMA}.retention_campaigns.scope",f"{SCHEMA}.retention_campaigns.run_id"],ondelete="CASCADE"),fk())
 seed_versions=Table("seed_versions",metadata,Column("scope",String(24),primary_key=True),Column("revision",String(64),nullable=False))
+# A bounded, separate ledger/cache for public OpenAI calls. Every attempt is
+# reserved before invoking the provider, even if the request later times out.
+# Only validated internal notes (no credentials, raw reviews, or IDs) are cached.
+draft_attempts=Table("openai_draft_attempts",metadata,
+    Column("id",Integer,primary_key=True,autoincrement=True),
+    Column("cache_key",String(64),nullable=False),
+    Column("attempted_at",DateTime(timezone=True),server_default=func.now(),nullable=False),
+    Column("finished_at",DateTime(timezone=True)),
+    Column("result",JSONB(none_as_null=True)))
+Index("ix_openai_draft_cache",draft_attempts.c.cache_key,draft_attempts.c.id)
+DRAFT_TOTAL_LIMIT=100
+DRAFT_DAILY_LIMIT=24
+DRAFT_KEY_LIMIT=2
+DRAFT_CONCURRENT_LIMIT=2
+
 
 def make_engine(url):
     parsed=make_url(url)
@@ -150,6 +165,39 @@ class PostgresCohort:
             stmt=insert(plans).values(**row)
             conn.execute(stmt.on_conflict_do_update(index_elements=["scope","customer_id","model","model_revision","policy_version"],
                 set_={"result":stmt.excluded.result,"policy_id":stmt.excluded.policy_id,"generated_at":func.now()}))
+
+    def reserve_draft(self,key):
+        """Atomically reuse a validated draft or reserve one bounded API call.
+
+        The transaction lock spans workers and deployments, but is released
+        before network I/O. Failed/interrupted attempts still count. A stale
+        reservation is retryable after five minutes; no lifetime reset.
+        """
+        t=draft_attempts
+        with self.engine.begin() as conn:
+            conn.execute(text("SELECT pg_advisory_xact_lock(84309523)"))
+            now=conn.execute(select(func.now())).scalar_one()
+            midnight=now.astimezone(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)
+            cached=conn.execute(select(t.c.result).where(t.c.cache_key==key,t.c.result.is_not(None))
+                .order_by(t.c.id.desc()).limit(1)).scalar_one_or_none()
+            if cached is not None:return "cached",cached
+            rows=conn.execute(select(t.c.attempted_at,t.c.finished_at).where(t.c.cache_key==key)
+                .order_by(t.c.id.desc())).mappings().all()
+            if len(rows)>=DRAFT_KEY_LIMIT:return "limit",None
+            if rows and rows[0]["attempted_at"]>now-timedelta(minutes=5):return "cooldown",None
+            def count(*where):
+                return conn.execute(select(func.count()).select_from(t).where(*where)).scalar_one()
+            if count()>=DRAFT_TOTAL_LIMIT or count(t.c.attempted_at>=midnight)>=DRAFT_DAILY_LIMIT:
+                return "limit",None
+            if count(t.c.finished_at.is_(None),t.c.attempted_at>now-timedelta(minutes=2))>=DRAFT_CONCURRENT_LIMIT:
+                return "busy",None
+            rid=conn.execute(insert(t).values(cache_key=key).returning(t.c.id)).scalar_one()
+            return "reserved",rid
+
+    def finish_draft(self,reservation,result=None):
+        with self.engine.begin() as conn:
+            conn.execute(draft_attempts.update().where(draft_attempts.c.id==reservation)
+                .values(result=result,finished_at=func.now()))
 
     def save_campaign(self,result,request):
         # Deduplicate parameter-identical scenarios and bound public demo storage

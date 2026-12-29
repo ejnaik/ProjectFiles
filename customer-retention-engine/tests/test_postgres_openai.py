@@ -8,61 +8,94 @@ from unittest.mock import patch
 from sqlalchemy import text,select,func
 from fastapi.testclient import TestClient
 from langchain_core.runnables import RunnableLambda
-from retention.api import app,_calls
+from retention.api import app
 from retention.agent import OpenAIDraft
 from retention.service import Engine,get_service
-from retention.database import (make_engine,local_database,features,customers,predictions,shap,plans,campaigns,actions)
+from retention.database import (make_engine,local_database,features,customers,predictions,shap,plans,campaigns,actions,draft_attempts)
 
 class OpenAITests(unittest.TestCase):
-    def setUp(self):_calls.clear()
-    def test_public_free_template_and_missing_secrets(self):
-        with patch.dict(os.environ,{"OPENAI_API_KEY":"","RETENTION_OPERATOR_TOKEN":""}):
+    def test_no_key_or_persistent_ledger_fails_closed(self):
+        with patch.dict(os.environ,{"OPENAI_API_KEY":"test-key","RETENTION_DATABASE_URL":""}),patch("langchain_openai.ChatOpenAI") as mock:
             with TestClient(app) as c:
                 self.assertFalse(c.get("/health").json()["openai_configured"])
-                self.assertEqual(c.post("/operator/verify").status_code,503)
-                p=c.post("/retention-plan",json={"customer_id":"OL-005","model":"full_bert"})
-                self.assertEqual(p.status_code,200);self.assertFalse(p.json()["contact_authorized"])
-                self.assertEqual(c.post("/retention-plan",json={"customer_id":"OL-005","use_openai":True}).status_code,503)
-
-    def test_operator_token_and_llm_contract(self):
-        env={"OPENAI_API_KEY":"test-only-no-external-call","RETENTION_OPERATOR_TOKEN":"x"*32}
-        with patch.dict(os.environ,env),patch("langchain_openai.ChatOpenAI") as mock:
-            received=[]
-            def draft(prompt):
-                received.append(prompt.to_string())
-                return OpenAIDraft(policy_id="P04",message="Review the service issue internally.",
-                     explanation="Historical service evidence can inform human review; the model is not causal.")
-            mock.return_value.with_structured_output.return_value=RunnableLambda(draft)
-            with TestClient(app) as c:
-                self.assertTrue(c.get("/health").json()["openai_configured"])
-                body={"customer_id":"OL-005","model":"full_bert","use_openai":True}
-                self.assertEqual(c.post("/operator/verify").status_code,401)
-                self.assertEqual(c.post("/operator/verify",headers={"X-Operator-Token":"incorrect"}).status_code,401)
-                verified=c.post("/operator/verify",headers={"X-Operator-Token":"x"*32})
-                self.assertEqual(verified.status_code,200)
-                self.assertEqual(verified.json(),{"authorized":True})
-                self.assertEqual(verified.headers["cache-control"],"no-store")
-                self.assertEqual(len(_calls),0,"Unlocking must not consume the paid call quota")
-                self.assertEqual(c.post("/retention-plan",json=body).status_code,401)
+                body={"customer_id":"OL-005","model":"full_bert"}
+                result=c.post("/analyze",json=body).json()
+                self.assertEqual(result["plan"]["llm_status"],"not_configured")
+                self.assertEqual(result["plan"]["policy_id"],"P04")
+                self.assertFalse(result["plan"]["contact_authorized"])
+                self.assertLess(result["score"]["shap_additivity_error"],1e-5)
+                self.assertEqual(c.post("/retention-plan",json=body|{"use_openai":True}).json()["llm_status"],"not_configured")
                 mock.assert_not_called()
-                p=c.post("/retention-plan",json=body,headers={"X-Operator-Token":"x"*32})
-                self.assertEqual(p.status_code,200);result=p.json()
-                self.assertEqual(result["llm_status"],"generated")
-                self.assertEqual(result["policy_id"],"P04");self.assertFalse(result["contact_authorized"])
-                self.assertIn("unverified_llm_draft",result);self.assertNotIn("OL-005",received[0])
-                self.assertNotIn("total_payment",received[0]);self.assertNotIn("review_text",received[0])
-                # Reject a hallucinated policy ID; the canonical route remains authoritative.
-                mock.return_value.with_structured_output.return_value=RunnableLambda(lambda _:OpenAIDraft(policy_id="P99",message="Invalid",explanation="Invalid"))
-                p=c.post("/retention-plan",json=body,headers={"X-Operator-Token":"x"*32}).json()
-                self.assertEqual(p["llm_status"],"unavailable");self.assertNotIn("unverified_llm_draft",p)
-                self.assertEqual(p["policy_id"],"P04")
-                # A configured API key alone must not permit unlimited paid calls.
-                _calls.extend([__import__("time").monotonic()]*8)
-                self.assertEqual(c.post("/retention-plan",json=body,headers={"X-Operator-Token":"x"*32}).status_code,429)
-        _calls.clear()
 
 @unittest.skipUnless(os.getenv("RETENTION_TEST_DATABASE_URL"),"Set disposable local PostgreSQL test URL to exercise database")
 class PostgresTests(unittest.TestCase):
+    def test_automatic_openai_cache_budget_and_guards(self):
+        url=os.environ["RETENTION_TEST_DATABASE_URL"]
+        self.assertTrue(local_database(url))
+        env={"RETENTION_DATABASE_URL":url,"RETENTION_PUBLIC_DEMO":"true","OPENAI_API_KEY":"test-only-no-external-call"}
+        received=[]
+        with patch.dict(os.environ,env),patch("langchain_openai.ChatOpenAI") as mock:
+            def draft(prompt):
+                received.append(prompt.to_string())
+                return OpenAIDraft(policy_id="P04",message="Review service issue internally.",
+                    explanation="Model evidence informs review, not causality.")
+            mock.return_value.with_structured_output.return_value=RunnableLambda(draft)
+            body={"customer_id":"OL-005","model":"full_bert"}
+            with TestClient(app) as c:
+                self.assertTrue(c.get("/health").json()["openai_configured"])
+                # No authorization header, token, or pasted key is required.
+                self.assertEqual(c.post("/analyze",json=body|{"customer_id":"OL-9999"}).status_code,404)
+                self.assertEqual(c.post("/analyze",json=body|{"model":"invalid"}).status_code,400)
+                mock.assert_not_called()
+                r=c.post("/analyze",json=body).json()
+                self.assertEqual(r["plan"]["llm_status"],"generated")
+                self.assertFalse(r["plan"]["contact_authorized"])
+                self.assertEqual(r["plan"]["policy_id"],"P04")
+                self.assertIn("unverified_llm_draft",r["plan"])
+                self.assertLess(r["score"]["shap_additivity_error"],1e-5)
+                self.assertNotIn("OL-005",received[0]);self.assertNotIn("total_payment",received[0])
+                self.assertNotIn("review_text",received[0])
+                mock.assert_called_once()
+                for endpoint,payload in (("/analyze",body),("/retention-plan",body|{"use_openai":True})):
+                    r=c.post(endpoint,json=payload).json()
+                    p=r.get("plan",r)
+                    self.assertEqual(p["llm_status"],"cached")
+                    self.assertEqual(p["unverified_llm_draft"],"Review service issue internally.")
+                mock.assert_called_once()
+                # Different model: invalid policy output must never replace the canonical decision.
+                mock.return_value.with_structured_output.return_value=RunnableLambda(lambda _:OpenAIDraft(policy_id="P99",message="Invalid",explanation="Invalid"))
+                bad=body|{"model":"full_tabular"}
+                p=c.post("/analyze",json=bad).json()["plan"]
+                self.assertEqual(p["llm_status"],"unavailable");self.assertNotIn("unverified_llm_draft",p)
+                self.assertEqual(p["policy_id"],"P04")
+                self.assertEqual(c.post("/analyze",json=bad).json()["plan"]["llm_status"],"cooldown")
+                self.assertEqual(mock.call_count,2)
+                # A persistent total cap prevents restart-based cost abuse.
+                with patch("retention.database.DRAFT_TOTAL_LIMIT",2):
+                    self.assertEqual(c.post("/analyze",json=body|{"model":"full_tfidf"}).json()["plan"]["llm_status"],"limit")
+                    self.assertEqual(c.post("/analyze",json=body).json()["plan"]["llm_status"],"cached")
+                with patch("retention.database.DRAFT_DAILY_LIMIT",2):
+                    self.assertEqual(c.post("/analyze",json=body|{"model":"full_tfidf"}).json()["plan"]["llm_status"],"limit")
+            with TestClient(app) as c:
+                self.assertEqual(c.post("/analyze",json=body).json()["plan"]["llm_status"],"cached")
+                self.assertEqual(mock.call_count,2)
+            # Simultaneous requests reserve just one call for the same key; no
+            # provider is called during the SQL concurrency test.
+            from concurrent.futures import ThreadPoolExecutor
+            s=Engine()
+            try:
+                with ThreadPoolExecutor(max_workers=4) as pool:
+                    outcomes=list(pool.map(lambda _:s.cohort.reserve_draft("test-concurrency"),range(4)))
+                self.assertEqual([x[0] for x in outcomes].count("reserved"),1)
+                self.assertEqual([x[0] for x in outcomes].count("cooldown"),3)
+                rid=next(x[1] for x in outcomes if x[0]=="reserved")
+                s.cohort.finish_draft(rid)
+                with patch("retention.database.DRAFT_KEY_LIMIT",1):
+                    self.assertEqual(s.cohort.reserve_draft("test-concurrency"),("limit",None))
+                with s.cohort.engine.connect() as conn:
+                    self.assertGreaterEqual(conn.execute(select(func.count()).select_from(draft_attempts)).scalar_one(),3)
+            finally:s.cohort.close()
+
     def test_real_database_persistence_and_isolation(self):
         url=os.environ["RETENTION_TEST_DATABASE_URL"]
         self.assertTrue(local_database(url),"Refusing to run integration fixtures on a remote DB")
