@@ -1,13 +1,99 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinIntel AI · Research chat</title><link rel="stylesheet" href="/static/chat.css"></head>
-<body><header><a class="brand" href="/chat"><span class="logo">FI</span><span>FinIntel<span class="mint"> AI</span><small>Financial intelligence workbench</small></span></a><nav><a href="/">Analytics dashboard</a><span class="connection" id="connection">Connecting</span></nav></header>
-<main><aside><div class="panel">
-<label for="asset">Research dataset</label><select id="asset"></select>
-<label for="cutoff">As-of (UTC, optional)</label><input type="datetime-local" id="cutoff">
-<p class="subtle" id="scope">Choose a dataset to begin.</p>
-<button class="secondary full" id="reset">＋ New conversation</button></div>
-<div class="panel"><div class="panel-head"><h2>Financial topic classifier</h2><span class="pill" id="nlp-status">Loading</span></div><div class="metric" id="f1">—</div><p class="subtle">Weighted F1 · held-out topics</p><p class="subtle" id="nlp-metrics"></p><label for="headline">Analyze a headline</label><textarea id="headline" rows="4" maxlength="3000" placeholder="Paste a financial headline or short excerpt"></textarea><button class="secondary full" id="classify">Classify text</button><div id="class-result" hidden class="classification"></div></div>
-<div class="panel note"><h2>Research scope</h2><p>Historical and synthetic datasets are labeled separately. The assistant cannot provide current market quotes from these local records.</p><p>Sentiment uses a disclosed heuristic unless a separate supervised sentiment model is supplied.</p></div></aside>
-<section class="chat-shell"><div class="chat-title"><div><h1>Research assistant</h1><p id="chat-mode">LangChain · Evidence-grounded market intelligence</p></div><span id="tool-state" aria-live="polite" class="pill">Ready</span></div>
-<div id="messages" class="messages" role="log" aria-live="polite">
-<div class="welcome" id="welcome"><span class="welcome-icon">FI</span><h2>What would you like to investigate?</h2><p>Ask about return forecasts, model performance, market risk, or evidence within the selected dataset. Continue with follow-up questions.</p><div class="suggestions"><button data-prompt="Explain the selected model and its next-session forecast.">Explain the forecast</button><button data-prompt="Compare the model with its simple baseline on the held-out fold.">Compare models</button><button data-prompt="Which observable risks and uncertainty indicators are available?">Assess market risk</button><button data-prompt="What financial news evidence is available and how reliable is it?">Investigate evidence</button></div></div>
-</div><div class="composer"><form id="chat-form"><textarea id="message" rows="2" maxlength="3000" placeholder="Ask a financial research question…" aria-label="Research question" required></textarea><div class="composer-actions"><span id="memory">Conversation context: 0 messages</span><button type="button" class="secondary" id="stop" hidden>Stop</button><button type="submit" id="send">Send ↑</button></div></form><p class="subtle center">Historical research only. No trade execution or current-market guarantees. AI answers require verification.</p></div></section></main><script src="/static/chat.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>FinIntel AI — Research Assistant</title>
+  <link rel="stylesheet" href="/static/chat.css?v=4.1">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/" aria-label="FinIntel AI home"><span class="logo" aria-hidden="true">FI</span><span>FinIntel <span class="accent">AI</span></span></a>
+  <nav aria-label="Main navigation">
+    <a class="forecast-link" href="/forecasts">Forecasts <span aria-hidden="true">↗</span></a>
+    <span id="connection" role="status" class="connection">Connecting…</span>
+  </nav>
+</header>
+<main class="workspace">
+  <aside class="classifier" aria-labelledby="classifier-title">
+    <div class="classifier-heading"><span class="classifier-icon" aria-hidden="true">↗</span><h2 id="classifier-title">Sentiment analysis</h2></div>
+    <form id="classifier-form">
+      <label class="sr-only" for="headline">Financial headline or text</label>
+      <textarea id="headline" rows="5" maxlength="3000" placeholder="Paste a financial headline or tweet…" required></textarea>
+      <button type="submit" id="classify" class="primary classify-button">Analyze sentiment <span aria-hidden="true">→</span></button>
+    </form>
+    <div id="class-result" class="class-result" role="status" aria-live="polite" hidden></div>
+    <div class="model-info">
+      <div class="model-heading"><span>Trained topic model</span><span id="nlp-status" class="model-status">Loading…</span></div>
+      <div class="model-metric"><strong id="f1">—</strong><span>Weighted F1</span></div>
+      <p id="nlp-metrics" class="muted"></p>
+      <details class="model-detail"><summary>About the classifier</summary><p>TF-IDF + LinearSVC predicts financial topics. Sentiment uses a trained sentiment artifact if installed; otherwise it is a keyword heuristic. The F1 score is for topics only.</p></details>
+    </div>
+  </aside>
+  <section class="chat-shell" aria-labelledby="chat-title">
+    <div class="chat-header">
+      <div class="chat-heading"><h1 id="chat-title">Research Assistant</h1><span id="tool-state" class="tool-state" role="status">Ready</span></div>
+      <div class="header-actions">
+        <button type="button" class="quiet-button" id="export" title="Export the latest research brief" disabled><span aria-hidden="true">↓</span> <span class="action-label">Export</span></button>
+        <button type="button" class="quiet-button" id="open-settings" title="Research settings" aria-haspopup="dialog"><span aria-hidden="true">⚙</span> <span class="action-label">Settings</span></button>
+        <button type="button" class="quiet-button new-chat" id="reset" aria-label="New conversation" title="New conversation"><span aria-hidden="true">＋</span> <span class="action-label">New chat</span></button>
+      </div>
+    </div>
+    <div id="messages" class="messages" role="log" aria-live="polite" aria-label="Conversation">
+      <div id="welcome" class="welcome">
+        <span class="welcome-mark" aria-hidden="true"><span>FI</span></span>
+        <h2>What would you like to research?</h2>
+        <div id="suggestions" class="suggestions" aria-label="Suggested questions"></div>
+      </div>
+    </div>
+    <div class="composer">
+      <form id="chat-form" class="composer-box">
+        <div id="attachments" class="attachments" aria-label="Selected files" hidden></div>
+        <label for="message" class="sr-only">Research question</label>
+        <textarea id="message" rows="1" maxlength="3000" placeholder="Ask about companies, markets, or your files…" required></textarea>
+        <div class="composer-actions">
+          <div class="attachment-actions">
+            <button type="button" id="attach" class="attach-button" aria-label="Attach PDF, Excel or CSV files" title="Attach PDF, Excel or CSV files">＋</button>
+            <input id="upload" type="file" accept=".pdf,.csv,.xlsx,.xls,application/pdf,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" multiple hidden>
+            <span class="attach-hint">PDF, Excel, CSV</span>
+            <button type="button" id="open-files" class="text-button" aria-haspopup="dialog" hidden>Files <span id="file-count">0</span></button>
+          </div>
+          <button type="button" id="stop" class="stop-button" hidden>■ Stop</button>
+          <button type="submit" id="send" class="send-button" aria-label="Send message" title="Send message">↑</button>
+        </div>
+        <div id="file-consent" class="file-consent" hidden><label class="check"><input id="allow-upload" type="checkbox"> Use selected files in AI responses</label><span>Selected excerpts and computed results may be sent to OpenAI. Unchecked: local analysis only.</span></div>
+        <p id="upload-status" class="upload-status" role="status" hidden></p>
+        <p id="scope-notice" class="upload-status" role="status" hidden></p>
+      </form>
+      <p class="footer-note">Research only. Verify important findings.</p>
+    </div>
+  </section>
+</main>
+<dialog id="research-settings" aria-labelledby="settings-title">
+  <div class="dialog-heading"><h2 id="settings-title">Research settings</h2><button class="icon-button" id="close-settings" type="button" aria-label="Close settings">×</button></div>
+  <label for="mode">Research mode</label><select id="mode"><option value="multi">Multi-source intelligence</option><option value="dataset">Historical dataset analysis</option></select>
+  <label for="asset">Local forecast dataset</label><select id="asset"></select>
+  <p id="scope" class="muted"></p>
+  <label for="cutoff">As-of date (UTC, optional)</label><input type="datetime-local" id="cutoff">
+  <div id="external-settings"><label class="check"><input id="external" type="checkbox" checked> Enable external data sources</label><div id="providers" class="providers"></div></div>
+  <p class="muted">Changing research scope clears the assistant’s prior context. Earlier messages remain visible.</p>
+  <button type="button" id="done-settings" class="primary dialog-done">Done</button>
+</dialog>
+<dialog id="research-files" aria-labelledby="files-title">
+  <div class="dialog-heading"><h2 id="files-title">Research files</h2><button class="icon-button" id="close-files" type="button" aria-label="Close files">×</button></div>
+  <p class="muted">Select files for the conversation. Up to 12 files, 15 MB each.</p>
+  <div id="file-list" class="file-list"></div>
+  <button class="quiet-button file-add" id="add-more" type="button">＋ Add files</button>
+  <a class="sample-link" href="/static/sample_financial_panel.csv" download>Download sample CSV</a>
+  <details id="table-tools" hidden><summary>Analyze a table locally</summary>
+    <label for="table-id">Worksheet / CSV table</label><select id="table-id"></select>
+    <label for="operation">Statistic</label><select id="operation"><option value="profile">Profile &amp; preview</option><option>sum</option><option>mean</option><option>median</option><option>min</option><option>max</option><option>count</option><option>correlation</option><option>regression</option><option>preview</option></select>
+    <div id="column-controls" hidden><label for="column">Column</label><select id="column"></select><label for="group-by">Group by (optional)</label><select id="group-by"></select><label for="other">Second column (correlation / regression predictor)</label><select id="other"></select></div>
+    <button id="run-table" type="button" class="primary dialog-done">Run calculation</button><pre id="table-result" hidden></pre>
+  </details>
+  <button id="done-files" type="button" class="primary dialog-done">Done</button>
+</dialog>
+<script src="/static/chat.js?v=4.1" defer></script>
+</body>
+</html>

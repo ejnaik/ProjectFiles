@@ -12,3 +12,11 @@ langchain-core==1.9.7
 langchain-openai==1.8.11
 httpx==0.28.1
 python-dotenv==1.2.2
+
+# Multi-source research and private document ingestion
+pypdf==6.21.4
+openpyxl==3.1.5
+xlrd==2.0.1
+python-multipart>=0.0.20,<1
+scipy>=1.13,<2
+yfinance>=0.2.54,<2

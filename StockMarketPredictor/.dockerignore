@@ -7,3 +7,6 @@ __pycache__
 artifacts/chroma
 data/finintel.sqlite*
 data/twitter_*_data.csv
+
+# Private user research workspaces; never publish, bundle or bake into images.
+data/research_private/

@@ -20,8 +20,11 @@ class TestChat(unittest.TestCase):
     @classmethod
     def setUpClass(cls):cls.client=TestClient(app)
     def test_chat_page(self):
-        r=self.client.get("/chat");self.assertEqual(r.status_code,200);self.assertIn("Research assistant",r.text)
+        r=self.client.get("/chat");self.assertEqual(r.status_code,200);self.assertIn("Research Assistant",r.text)
         self.assertEqual(self.client.get("/static/chat.js").status_code,200)
+        root=self.client.get("/");self.assertEqual(root.status_code,200);self.assertEqual(root.text,r.text)
+        self.assertIn('href="/forecasts"',root.text)
+        forecast=self.client.get("/forecasts");self.assertEqual(forecast.status_code,200);self.assertIn("Price & uncertainty",forecast.text)
     def test_real_topic_model(self):
         r=self.client.post("/nlp/classify",json={"text":"Federal Reserve raises interest rates as inflation remains stubborn"});self.assertEqual(r.status_code,200)
         d=r.json();self.assertEqual(d["topic"],"Fed / Central Banks");self.assertEqual(d["topic_method"],"trained-tfidf-linearsvc")

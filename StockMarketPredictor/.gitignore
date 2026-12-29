@@ -22,3 +22,6 @@ artifacts/*_snapshot.json
 artifacts/AAPL_metrics.json
 artifacts/DEMO_metrics.json
 artifacts/topic_private_provenance.json
+
+# Private user research workspaces; never publish, bundle or bake into images.
+data/research_private/
