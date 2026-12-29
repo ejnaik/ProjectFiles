@@ -1,0 +1,49 @@
+name,folder,format,meaning
+Ticket Sales,01 Demand,"#,0","Recorded ticket sales, not revenue."
+Ticket Redemptions,01 Demand,"#,0","Recorded usage proxy, not boarded headcount."
+Observed Intervals,01 Demand,"#,0",
+Observed Days,01 Demand,"#,0",
+Eligible Days,01 Demand,"#,0",
+Eligible Redemptions,01 Demand,"#,0",
+Avg Eligible Day Demand,01 Demand,"#,0.0",
+Redemptions to Sales Ratio,01 Demand,0.0%,"Aggregate flow ratio, not conversion."
+Peak Daily Demand,01 Demand,"#,0",
+Peak Interval Demand,01 Demand,"#,0",
+Mean Interval Demand,01 Demand,"#,0.0",
+P90 Interval Demand,01 Demand,"#,0.0",
+Weekend Avg Demand,02 Diagnostics,"#,0.0",
+Weekday Avg Demand,02 Diagnostics,"#,0.0",
+Weekend Demand Difference,02 Diagnostics,"#,0.0",Unadjusted difference within selection; not the matched-week bootstrap result.
+Weekend Demand Ratio,02 Diagnostics,"0.00""x""",
+Rolling 7-Day Eligible Demand,02 Diagnostics,"#,0.0","Trailing calendar dates, excludes ineligible days. Intentionally ignores date slicer for prior history."
+Top 10% Interval Share,02 Diagnostics,0.0%,
+Matched YoY Days,03 Matched YoY,"#,0",Eligible dates in both selected year and preceding year; excludes Feb 29.
+Matched Current Redemptions,03 Matched YoY,"#,0",
+Matched Prior Redemptions,03 Matched YoY,"#,0",
+Matched YoY Growth,03 Matched YoY,0.0%,
+Calendar Days,04 Quality,"#,0",
+Missing Calendar Days,04 Quality,"#,0",
+Sparse or Boundary Days,04 Quality,"#,0",
+Calendar Day Observation Rate,04 Quality,0.0%,Not service availability.
+Anomaly Candidates,04 Quality,"#,0",
+Cluster Days,05 Profiles,"#,0",
+Cluster Mean Daily Demand,05 Profiles,"#,0.0",
+Cluster Median Daily Demand,05 Profiles,"#,0.0",
+Forecast Actual,06 Forecast,"#,0",Select one model to avoid duplicated actuals.
+Forecast Prediction,06 Forecast,"#,0",Select one model to avoid duplicated actuals.
+Forecast MAE,06 Forecast,"#,0.0",Select one model to avoid duplicated actuals.
+Forecast RMSE,06 Forecast,"#,0.0",Select one model to avoid duplicated actuals.
+Forecast WAPE,06 Forecast,0.0%,Select one model to avoid duplicated actuals.
+Forecast Bias,06 Forecast,0.0%,Select one model to avoid duplicated actuals.
+Forecast Evaluation Days,06 Forecast,"#,0",Select one model to avoid duplicated actuals.
+Winner Band Coverage,06 Forecast,0.0%,Validation-calibrated heuristic band; winner only.
+Benchmark WAPE,06 Forecast,0.0%,Fixed precomputed benchmark; use one model and split.
+Modeled Demand,07 Capacity,"#,0",Hypothetical only; select one scenario.
+Planned Capacity,07 Capacity,"#,0",Hypothetical only; select one scenario.
+Planned Dispatches,07 Capacity,"#,0",Hypothetical only; select one scenario.
+Uncovered Demand,07 Capacity,"#,0",Hypothetical only; select one scenario.
+Served Modeled Demand,07 Capacity,"#,0",
+Modeled Coverage,07 Capacity,0.0%,Not observed passenger service level.
+Modeled Capacity Loading,07 Capacity,0.0%,Not actual vessel utilization.
+Capacity Coverage Color,08 Presentation,General,Illustrative coverage thresholds; field-value formatting.
+Demand Intensity Color,08 Presentation,General,"Illustrative heatmap thresholds, not capacity limits."

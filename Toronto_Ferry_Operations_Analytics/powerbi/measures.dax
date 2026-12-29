@@ -1,0 +1,211 @@
+// Create each named measure in Measures; use measure_catalog.csv for formats.
+
+Ticket Sales =
+SUM(FactInterval[Sales])
+
+Ticket Redemptions =
+SUM(FactInterval[Redemptions])
+
+Observed Intervals =
+COUNTROWS(FactInterval)
+
+Observed Days =
+DISTINCTCOUNT(FactInterval[Date])
+
+Eligible Days =
+CALCULATE([Observed Days], KEEPFILTERS(DimDate[EligibleFlag] = 1))
+
+Eligible Redemptions =
+CALCULATE([Ticket Redemptions], KEEPFILTERS(DimDate[EligibleFlag] = 1))
+
+Avg Eligible Day Demand =
+DIVIDE([Eligible Redemptions], [Eligible Days])
+
+Redemptions to Sales Ratio =
+DIVIDE([Ticket Redemptions], [Ticket Sales])
+
+Peak Daily Demand =
+MAXX(VALUES(DimDate[Date]), CALCULATE([Ticket Redemptions]))
+
+Peak Interval Demand =
+MAX(FactInterval[Redemptions])
+
+Mean Interval Demand =
+DIVIDE([Ticket Redemptions], [Observed Intervals])
+
+P90 Interval Demand =
+PERCENTILE.INC(FactInterval[Redemptions], 0.9)
+
+Weekend Avg Demand =
+CALCULATE([Avg Eligible Day Demand], KEEPFILTERS(DimDate[WeekendFlag] = 1))
+
+Weekday Avg Demand =
+CALCULATE([Avg Eligible Day Demand], KEEPFILTERS(DimDate[WeekendFlag] = 0))
+
+Weekend Demand Difference =
+[Weekend Avg Demand] - [Weekday Avg Demand]
+
+Weekend Demand Ratio =
+DIVIDE([Weekend Avg Demand], [Weekday Avg Demand])
+
+Rolling 7-Day Eligible Demand =
+VAR EndDate = MAX(DimDate[Date])
+RETURN
+    CALCULATE(
+        [Avg Eligible Day Demand],
+        FILTER(ALL(DimDate), DimDate[Date] <= EndDate && DimDate[Date] >= EndDate - 6)
+    )
+
+Top 10% Interval Share =
+VAR NumRows = MAX(1, ROUNDUP([Observed Intervals] * 0.1, 0))
+VAR TopIntervals =
+    TOPN(NumRows, FactInterval, FactInterval[Redemptions], DESC, FactInterval[IntervalID], ASC)
+RETURN DIVIDE(SUMX(TopIntervals, FactInterval[Redemptions]), [Ticket Redemptions])
+
+Matched YoY Days =
+VAR Matched =
+    FILTER(
+        VALUES(DimDate[Date]),
+        VAR CurrentDate = DimDate[Date]
+        VAR PriorDate = EDATE(CurrentDate, -12)
+        VAR CurrentOK = CALCULATE(MAX(DimDate[EligibleFlag])) = 1
+        VAR PriorOK = CALCULATE(MAX(DimDate[EligibleFlag]), REMOVEFILTERS(DimDate), DimDate[Date] = PriorDate) = 1
+        RETURN CurrentOK && PriorOK && NOT(MONTH(CurrentDate) = 2 && DAY(CurrentDate) = 29)
+    )
+RETURN IF(HASONEVALUE(DimDate[Year]), COUNTROWS(Matched))
+
+Matched Current Redemptions =
+VAR Matched =
+    FILTER(
+        VALUES(DimDate[Date]),
+        VAR CurrentDate = DimDate[Date]
+        VAR PriorDate = EDATE(CurrentDate, -12)
+        VAR CurrentOK = CALCULATE(MAX(DimDate[EligibleFlag])) = 1
+        VAR PriorOK = CALCULATE(MAX(DimDate[EligibleFlag]), REMOVEFILTERS(DimDate), DimDate[Date] = PriorDate) = 1
+        RETURN CurrentOK && PriorOK && NOT(MONTH(CurrentDate) = 2 && DAY(CurrentDate) = 29)
+    )
+RETURN IF(HASONEVALUE(DimDate[Year]), SUMX(Matched,CALCULATE([Ticket Redemptions])))
+
+Matched Prior Redemptions =
+VAR Matched =
+    FILTER(
+        VALUES(DimDate[Date]),
+        VAR CurrentDate = DimDate[Date]
+        VAR PriorDate = EDATE(CurrentDate, -12)
+        VAR CurrentOK = CALCULATE(MAX(DimDate[EligibleFlag])) = 1
+        VAR PriorOK = CALCULATE(MAX(DimDate[EligibleFlag]), REMOVEFILTERS(DimDate), DimDate[Date] = PriorDate) = 1
+        RETURN CurrentOK && PriorOK && NOT(MONTH(CurrentDate) = 2 && DAY(CurrentDate) = 29)
+    )
+RETURN IF(
+    HASONEVALUE(DimDate[Year]),
+    SUMX(Matched,
+        VAR PriorDate = EDATE(DimDate[Date], -12)
+        RETURN CALCULATE([Ticket Redemptions], REMOVEFILTERS(DimDate), DimDate[Date] = PriorDate)
+    )
+)
+
+Matched YoY Growth =
+DIVIDE([Matched Current Redemptions] - [Matched Prior Redemptions], [Matched Prior Redemptions])
+
+Calendar Days =
+COUNTROWS(DimDate)
+
+Missing Calendar Days =
+CALCULATE(COUNTROWS(DimDate), KEEPFILTERS(DimDate[ObservedFlag] = 0))
+
+Sparse or Boundary Days =
+CALCULATE(COUNTROWS(DimDate), KEEPFILTERS(DimDate[SparseFlag] = 1))
+
+Calendar Day Observation Rate =
+DIVIDE([Observed Days],[Calendar Days])
+
+Anomaly Candidates =
+COUNTROWS(Anomalies)
+
+Cluster Days =
+DISTINCTCOUNT(ClusterDays[Date])
+
+Cluster Mean Daily Demand =
+AVERAGE(ClusterDays[Redemptions])
+
+Cluster Median Daily Demand =
+MEDIAN(ClusterDays[Redemptions])
+
+Forecast Actual =
+IF(HASONEVALUE(ForecastTest[Model]),
+    SUM(ForecastTest[Actual])
+)
+
+Forecast Prediction =
+IF(HASONEVALUE(ForecastTest[Model]),
+    SUM(ForecastTest[Prediction])
+)
+
+Forecast MAE =
+IF(HASONEVALUE(ForecastTest[Model]),
+    AVERAGEX(ForecastTest, ABS(ForecastTest[Prediction] - ForecastTest[Actual]))
+)
+
+Forecast RMSE =
+IF(HASONEVALUE(ForecastTest[Model]),
+    SQRT(AVERAGEX(ForecastTest, POWER(ForecastTest[Prediction] - ForecastTest[Actual], 2)))
+)
+
+Forecast WAPE =
+IF(HASONEVALUE(ForecastTest[Model]),
+    DIVIDE(SUMX(ForecastTest,ABS(ForecastTest[Prediction]-ForecastTest[Actual])),SUM(ForecastTest[Actual]))
+)
+
+Forecast Bias =
+IF(HASONEVALUE(ForecastTest[Model]),
+    DIVIDE(SUMX(ForecastTest,ForecastTest[Prediction]-ForecastTest[Actual]),SUM(ForecastTest[Actual]))
+)
+
+Forecast Evaluation Days =
+IF(HASONEVALUE(ForecastTest[Model]),
+    COUNTROWS(ForecastTest)
+)
+
+Winner Band Coverage =
+IF(
+    SELECTEDVALUE(ForecastTest[Model]) = "Histogram gradient boosting",
+    DIVIDE(COUNTROWS(FILTER(ForecastTest,ForecastTest[Actual]>=ForecastTest[Lower] && ForecastTest[Actual]<=ForecastTest[Upper])),COUNTROWS(ForecastTest))
+)
+
+Benchmark WAPE =
+DIVIDE(SELECTEDVALUE(ModelMetrics[WAPE_pct]),100)
+
+Modeled Demand =
+IF(HASONEVALUE(DimScenario[Scenario]),
+    SUM(CapacityPlan[Demand])
+)
+
+Planned Capacity =
+IF(HASONEVALUE(DimScenario[Scenario]),
+    SUM(CapacityPlan[Capacity])
+)
+
+Planned Dispatches =
+IF(HASONEVALUE(DimScenario[Scenario]),
+    SUM(CapacityPlan[Dispatches])
+)
+
+Uncovered Demand =
+IF(HASONEVALUE(DimScenario[Scenario]),
+    SUM(CapacityPlan[Uncovered])
+)
+
+Served Modeled Demand =
+IF(HASONEVALUE(DimScenario[Scenario]),[Modeled Demand]-[Uncovered Demand])
+
+Modeled Coverage =
+DIVIDE([Served Modeled Demand],[Modeled Demand])
+
+Modeled Capacity Loading =
+DIVIDE([Served Modeled Demand],[Planned Capacity])
+
+Capacity Coverage Color =
+SWITCH(TRUE(), ISBLANK([Modeled Coverage]), "#DAE5E8", [Modeled Coverage]>=0.95, "#007E87", [Modeled Coverage]>=0.80, "#E4AE52", "#C85C4D")
+
+Demand Intensity Color =
+SWITCH(TRUE(), ISBLANK([Mean Interval Demand]), "#DAE5E8", [Mean Interval Demand]>=250, "#075063", [Mean Interval Demand]>=100, "#55B8B0", "#EDF8F5")

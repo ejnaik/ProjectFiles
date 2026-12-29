@@ -39,6 +39,19 @@ These are recorded ticket counts, not verified passenger loads. No route, vessel
 ![Held-out forecast](outputs/figures/10_forecast_test.png)
 ![Illustrative capacity plan](outputs/figures/11_capacity_plan.png)
 
+## Interactive Streamlit decision studio
+
+Run locally from this directory:
+
+```bash
+pip install -r requirements-web.txt
+streamlit run streamlit_app.py
+```
+
+Eight connected pages: executive demand overview, EDA diagnostics, clustering, forecast intelligence, live MILP capacity planning, data quality, data explorer and methodology. No API keys, database or retraining required at runtime. Historical data and forecast artifacts are bundled.
+
+For native Power BI authoring, open the [Power BI kit](powerbi/README.md): a calibrated theme, Power Query M tables, relationship design, 48 DAX measures with format catalog and optional Tabular Editor bulk script. The Power BI report itself requires access to a Power BI authoring environment.
+
 ## Analytical workflow
 
 ```mermaid

@@ -1,0 +1,20 @@
+{
+  "name": "FerryOps — Coastal Intelligence",
+  "dataColors": ["#007E87", "#366F9F", "#E4AE52", "#C85C4D", "#8274AA", "#84B298", "#A2BBC5", "#123247"],
+  "background": "#F2F6F7",
+  "foreground": "#123247",
+  "tableAccent": "#007E87",
+  "good": "#007E87",
+  "neutral": "#E4AE52",
+  "bad": "#C85C4D",
+  "maximum": "#075063",
+  "center": "#55B8B0",
+  "minimum": "#EDF8F5",
+  "null": "#DAE5E8",
+  "textClasses": {
+    "callout": {"fontFace": "Segoe UI", "fontSize": 30, "color": "#123247"},
+    "title": {"fontFace": "Segoe UI Semibold", "fontSize": 14, "color": "#123247"},
+    "header": {"fontFace": "Segoe UI Semibold", "fontSize": 12, "color": "#123247"},
+    "label": {"fontFace": "Segoe UI", "fontSize": 11, "color": "#607786"}
+  }
+}

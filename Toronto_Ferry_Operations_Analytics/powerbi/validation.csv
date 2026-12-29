@@ -1,0 +1,21 @@
+selection,measure,expected_value,tolerance,notes
+All dates,Ticket Sales,12972051,0,Recorded ticket sales
+All dates,Ticket Redemptions,12785293,0,Recorded redemptions
+All dates,Observed Intervals,261538,0,Unique observed buckets
+All dates,Observed Days,3882,0,
+All dates,Calendar Days,3888,0,
+All dates,Eligible Days,3864,0,
+All dates,Missing Calendar Days,6,0,
+All dates,Sparse or Boundary Days,24,0,
+All dates,Peak Daily Demand,25748,0,
+All dates,Peak Interval Demand,7216,0,
+All dates,Top 10% Interval Share,0.6168625153917082,0.000001,
+Year 2025,Matched YoY Days,350,0,Matching eligible dates
+Year 2025,Matched Current Redemptions,1518122,0,
+Year 2025,Matched Prior Redemptions,1379742,0,
+Year 2025,Matched YoY Growth,0.100293,0.0001,
+HGB all test days,Forecast MAE,1027.9363,0.01,
+HGB all test days,Forecast WAPE,0.2375898769,0.0001,
+HGB all test days,Winner Band Coverage,0.8888888889,0.0001,
+Reference only,Modeled Coverage,0.91169,0.0001,Assumed capacity
+Surge only,Modeled Coverage,0.73435,0.0001,Assumed capacity
