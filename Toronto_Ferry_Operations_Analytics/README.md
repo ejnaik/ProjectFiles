@@ -41,6 +41,8 @@ These are recorded ticket counts, not verified passenger loads. No route, vessel
 
 ## Interactive Streamlit decision studio
 
+**[Open the live Streamlit dashboard](https://ferryops-intelligence.onrender.com)** — hosted on Render Free (initial startup after inactivity may take time).
+
 Run locally from this directory:
 
 ```bash
