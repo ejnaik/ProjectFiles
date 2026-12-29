@@ -1,7 +1,8 @@
 """Public FastAPI. No original customer IDs, raw customer text or unrestricted calls."""
 from contextlib import asynccontextmanager
-import json
-from fastapi import FastAPI,HTTPException,Query
+import json,os,secrets,time,threading
+from collections import deque
+from fastapi import FastAPI,HTTPException,Query,Header
 from typing import Literal
 from fastapi.responses import FileResponse
 from pydantic import BaseModel,Field
@@ -10,13 +11,19 @@ from .campaign import optimize
 
 @asynccontextmanager
 async def lifespan(app):
-    get_service();yield
+    s=get_service()
+    try:yield
+    finally:
+        s.cohort.close();get_service.cache_clear()
 
-app=FastAPI(title="Olist Retention Intelligence",version="3.1.0",lifespan=lifespan,
+app=FastAPI(title="Olist Retention Intelligence",version="4.0.0",lifespan=lifespan,
     description="Historical order-inactivity modeling, measured text ablations, native TreeSHAP and policy-grounded advisory plans.")
 class ScoreRequest(BaseModel):
     customer_id:str=Field(pattern=r"^OL-[0-9]{3,4}$")
     model:str="full_tabular"
+
+class PlanRequest(ScoreRequest):
+    use_openai:bool=False
 
 @app.get("/dashboard",include_in_schema=False)
 @app.get("/",include_in_schema=False)
@@ -26,10 +33,16 @@ def root():
     # /dashboard also provides an independent entry URL for old cached tabs.
     return FileResponse(ROOT/"web"/"index.html",media_type="text/html",headers={
         "Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",
-        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"retention-v5"})
+        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"retention-v6"})
 @app.get("/health")
 def health():
-    s=get_service();return {"status":"ok","dataset":"Olist","version":"3.1.0","models":list(s.bundles),"cases":s.cohort.count,"featured_cases":len(s.cases),"cohort_scope":s.cohort.scope}
+    s=get_service()
+    try:
+        if not s.cohort.health():raise RuntimeError("Database health check failed")
+    except Exception:raise HTTPException(503,"Retention storage unavailable")
+    return {"status":"ok","dataset":"Olist","version":"4.0.0","models":list(s.bundles),"cases":s.cohort.count,
+            "featured_cases":len(s.cases),"cohort_scope":s.cohort.scope,"database_backend":s.cohort.backend,
+            "persistent":s.cohort.persistent,"openai_configured":openai_configured()}
 @app.get("/metrics")
 def metrics():return get_service().metrics
 @app.get("/customers")
@@ -44,9 +57,29 @@ def score(req:ScoreRequest):
     try:return get_service().score(req.customer_id,req.model)
     except KeyError:raise HTTPException(404,"Unknown historical case")
     except ValueError as e:raise HTTPException(400,str(e))
+# One live provider call per authorized request; hourly limit protects the
+# free web instance and the operator's API budget. No key/token in logs.
+_calls=deque();_call_lock=threading.Lock()
+def openai_configured():
+    return bool(os.getenv("OPENAI_API_KEY") and len(os.getenv("RETENTION_OPERATOR_TOKEN",""))>=32)
+
+def authorize_openai(token):
+    if not openai_configured():raise HTTPException(503,"Live OpenAI draft is not configured; use the canonical plan")
+    expected=os.environ["RETENTION_OPERATOR_TOKEN"]
+    if not token or len(token)>256 or not secrets.compare_digest(token,expected):
+        raise HTTPException(401,"Operator token required for paid OpenAI calls")
+    now=time.monotonic()
+    with _call_lock:
+        while _calls and _calls[0]<=now-3600:_calls.popleft()
+        if len(_calls)>=8:raise HTTPException(429,"Live draft hourly limit reached")
+        _calls.append(now)
+
 @app.post("/retention-plan")
-def plan(req:ScoreRequest):
-    try:return get_service().plan(req.customer_id,req.model)
+def plan(req:PlanRequest,x_operator_token:str|None=Header(default=None)):
+    if req.use_openai:authorize_openai(x_operator_token)
+    try:
+        service=get_service()
+        return service.plan_openai(req.customer_id,req.model) if req.use_openai else service.plan(req.customer_id,req.model)
     except KeyError:raise HTTPException(404,"Unknown historical case")
     except ValueError as e:raise HTTPException(400,str(e))
 
@@ -72,7 +105,14 @@ def horizon_benchmark():
 def campaign(req:CampaignRequest):
     s=get_service()
     base_rate=1-s.metrics["full"]["metrics"]["tabular"]["prevalence"]
-    return optimize(s.cohort,s.agent,req.budget_brl,req.specialist_limit,req.scenario,req.margin_rate,base_rate,req.min_roi,req.focus)
+    result=optimize(s.cohort,s.agent,req.budget_brl,req.specialist_limit,req.scenario,req.margin_rate,base_rate,req.min_roi,req.focus)
+    run_id=s.cohort.save_campaign(result,req.model_dump())
+    return result|{"persisted":bool(run_id),"run_id":run_id}
+
+@app.get("/history")
+def history(limit:int=Query(10,ge=1,le=50)):
+    # Aggregate records only; no customer IDs, drafts, credentials or other schemas.
+    return get_service().cohort.history(limit)
 
 @app.get("/research/campaign-benchmark")
 def campaign_benchmark():

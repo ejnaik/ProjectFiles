@@ -70,9 +70,9 @@ def run(url, chromium=None, screenshots=None):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         response=page.goto(url, wait_until="domcontentloaded", timeout=90000)
-        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v5'
+        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v6'
         assert 'no-store' in response.headers.get('cache-control','')
-        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v5'
+        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v6'
         page.locator("#caseSelect option").filter(has_text="OL-005").wait_for(state="attached")
         page.select_option("#caseSelect", "OL-005")  # Support/refund case in the reported screenshot.
         verified = 0
@@ -117,7 +117,8 @@ def run(url, chromium=None, screenshots=None):
         verified+=1
         # Verify an expanded customer, full-horizon benchmark and optimizer.
         page.set_viewport_size({"width":390,"height":900})
-        scope=page.request.get(url.split("/dashboard")[0].rstrip("/")+"/health").json()["cohort_scope"]
+        health=page.request.get(url.split("/dashboard")[0].rstrip("/")+"/health").json()
+        scope=health["cohort_scope"]
         customer="OL-6756" if scope=="full_historical" else "OL-012"
         page.fill("#cohortSearch",customer);page.click("#cohortApply")
         page.locator(f'#cohortRows button[data-id="{customer}"]').wait_for()
@@ -136,6 +137,11 @@ def run(url, chromium=None, screenshots=None):
         assert 'Recent and frequent MILP' in page.locator('#rfmRows').inner_text()
         assert "No offers, outreach" in page.locator("#campaignResult").inner_text()
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+1")
+        if health["persistent"]:
+            page.wait_for_function("document.querySelector('#storageBadge').textContent.includes('PostgreSQL')")
+            page.wait_for_function("!document.querySelector('#historyRows').textContent.includes('No saved simulations') && document.querySelector('#historyRows tr') !== null")
+        else:page.wait_for_function("document.querySelector('#storageBadge').textContent.includes('In-memory')")
+        if not health["openai_configured"]:assert not page.locator("#operatorPanel").is_visible()
         assert not errors, errors
         browser.close()
         print(f"PASS: {verified} responsive score/plan combinations; no JavaScript errors.")

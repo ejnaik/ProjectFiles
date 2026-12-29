@@ -1,10 +1,17 @@
 # Olist Retention Intelligence — AI-driven customer retention research
 
-**Python • XGBoost • LightGBM • scikit-learn • TreeSHAP • Qwen • LangChain • FAISS • SQLite • SciPy/HiGHS MILP • FastAPI • Streamlit**
+**Python • XGBoost • LightGBM • scikit-learn • TreeSHAP • Qwen • OpenAI API • LangChain • FAISS • PostgreSQL • SQLAlchemy • SciPy/HiGHS MILP • FastAPI • Streamlit**
 
 This replaces the earlier telecom/synthetic complaint experiment with a fresh, evidence-led study on Olist's real anonymized purchase and review records. The application investigates whether genuine customer feedback improves prediction of future purchasing inactivity and supports human-reviewed service recovery. It is **not a production churn or marketing system**.
 
 [Live browser dashboard](https://customer-retention-engine-zxdz.onrender.com) · [FastAPI documentation](https://customer-retention-engine-zxdz.onrender.com/docs) · [Original technical report (PDF)](docs/Olist_Retention_Engine_Technical_Report.pdf) · [Version 3 research & decision report](docs/decision_optimization.md)
+
+## Version 4 — PostgreSQL persistence and protected OpenAI drafting
+
+- PostgreSQL via SQLAlchemy/Psycopg, with separate customer, aggregate feature, model-vector, prediction, SHAP, plan and simulated campaign/action tables. Versioned upserts retain model provenance and counts, while public history exposes aggregate campaign summaries only.
+- Real database queries drive customer exploration, inference and ROI allocation. The demo remains available without a configured database, explicitly non-persistent. Local full cohort data remain private; remote databases seed only the original 12 featured examples.
+- Optional OpenAI structured analyst draft uses retrieved policy and coarse evidence through LangChain (default GPT-4o mini), behind a separate operator token and request limit. The canonical plan remains authoritative and no live provider call runs by default.
+- [PostgreSQL and OpenAI technical/deployment guide](docs/postgresql_openai.md) · [SQL query samples](sql/analytics.sql) · [Local Docker PostgreSQL](docker-compose.yml)
 
 ## Version 3 — stronger evidence and decision science
 
@@ -77,13 +84,16 @@ XGBoost repeat-event probabilities --> 1-p inactivity --> native TreeSHAP
 LangChain LCEL route --> FAISS retrieval --> policy template --> guard
    |
    v
-SQLite cohort explorer → FastAPI / HTML dashboard / local Streamlit
+PostgreSQL (SQLAlchemy) → FastAPI / HTML dashboard / local Streamlit
    |
    v
 Policy-eligible internal review → constrained MILP + experiment planning
+   |
+   v
+PostgreSQL model-versioned predictions / SHAP / canonical plans / simulation history
 ```
 
-The free Render service uses seven small fitted XGBoost model artifacts and precomputed vectors for 12 featured examples. The local research build supports all 6,756 historical test cases via a derived, locally generated SQLite archive. It does **not** load the E5 or Qwen model at runtime, expose raw reviews, store original customer hashes, execute outreach, or make paid remote calls. Selecting a case executes real XGBoost inference and exact native TreeSHAP; the LCEL policy workflow executes on demand. The eight-category text classifier is only measured in the matched pilot. Optional private live draft generation is available through `RetentionAgent.optional_llm_draft` with an explicitly authorized OpenAI-compatible model endpoint; its draft is unverified and human-reviewed.
+The free Render service uses seven small fitted XGBoost model artifacts and precomputed vectors for 12 featured examples. The local research build supports all 6,756 historical test cases via a derived, locally generated private gzip JSON feature archive and local PostgreSQL (legacy SQLite archive import remains supported only for local compatibility). It does not load E5 or Qwen at runtime, expose raw reviews, store original customer hashes or execute outreach. Selecting a case executes real XGBoost inference and exact native TreeSHAP; the LCEL policy workflow executes on demand. The eight-category Qwen classifier remains the measured pilot. The optional operator-protected live OpenAI draft is separate from model evaluation, and is unverified and human-reviewed.
 
 The service recovery playbook is educational, **not actual Olist policy**. Contact consent is unknown; the guard forbids automated outreach, discounts, refunds and authorizations. Review text categories are model suggestions, not confirmed issues or evidence of future cancellation.
 
@@ -99,7 +109,7 @@ python -m pip install -r requirements-render.txt
 python -m uvicorn retention.api:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000/ and http://127.0.0.1:8000/docs. To run Streamlit and all tests/training, install `requirements.txt`:
+Open http://127.0.0.1:8000/ and http://127.0.0.1:8000/docs. To enable PostgreSQL, start `docker compose up -d postgres`, set `RETENTION_DATABASE_URL` as in [.env.example](.env.example), and restart the API. The optional OpenAI setup is documented in [the deployment guide](docs/postgresql_openai.md). To run Streamlit and all tests/training, install `requirements.txt`:
 
 ```bash
 python -m pip install -r requirements.txt

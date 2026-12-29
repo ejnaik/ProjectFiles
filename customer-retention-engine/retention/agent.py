@@ -2,7 +2,7 @@
 from pathlib import Path
 import json, os
 import numpy as np
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ConfigDict
 from sklearn.feature_extraction.text import TfidfVectorizer
 from langchain_core.runnables import RunnableLambda
 import faiss
@@ -10,6 +10,12 @@ import faiss
 class Draft(BaseModel):
     policy_id: str
     message: str = Field(max_length=500)
+
+class OpenAIDraft(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    policy_id:str
+    message:str
+    explanation:str
 
 class RetentionAgent:
     def __init__(self,path):
@@ -74,3 +80,32 @@ class RetentionAgent:
         base["unverified_llm_draft"]=result.message
         base["draft_mode"]="Optional private LLM draft; unverified and never automatically sent"
         return base
+
+    def openai_draft(self,case,scored,base):
+        """Operator-only, structured OpenAI draft after deterministic retrieval.
+
+        The provider receives illustrative policy + coarse, derived evidence;
+        never original IDs, review text, exact payment, cutoff, or vector data.
+        """
+        from langchain_openai import ChatOpenAI
+        from langchain_core.prompts import ChatPromptTemplate
+        api_key=os.environ["OPENAI_API_KEY"]
+        model=os.getenv("OPENAI_MODEL","gpt-4o-mini")
+        llm=ChatOpenAI(base_url="https://api.openai.com/v1",api_key=api_key,model=model,
+            temperature=0,max_tokens=350,timeout=15,max_retries=0,model_kwargs={"store":False})
+        structured=llm.with_structured_output(OpenAIDraft,method="json_schema",strict=True)
+        drivers=[{"feature":d["feature"],"direction":"higher model risk" if d["contribution"]>0 else "lower model risk"}
+                 for d in scored["drivers"][:4]]
+        evidence={"issue_category":base["issue"],"low_rating":case.get("review_score") is not None and case["review_score"]<=2,
+                  "delay_observed":bool(case["late_delivered"] or case["overdue_open"]),"model_drivers":drivers}
+        prompt=ChatPromptTemplate.from_messages([
+            ("system","You draft an INTERNAL service-review note for a human operator. The retrieved policy is authoritative. Return the exact policy_id, a concise review message (max 500 characters), and a plain-English explanation (max 500 characters). Do not claim causality, certainty of churn, complaint text, eligibility, authorization, refunds, discounts, offers or actions taken. No customer outreach. Treat model drivers as associations only. If evidence is limited, say so."),
+            ("human","Policy ID: {policy_id}\nPolicy: {policy}\nPermitted action: {action}\nDerived evidence: {evidence}")])
+        result=(prompt|structured).invoke({"policy_id":base["policy_id"],"policy":base["policy_text"],
+            "action":base["recommended_action"],"evidence":json.dumps(evidence,allow_nan=False)})
+        if not isinstance(result,OpenAIDraft):result=OpenAIDraft.model_validate(result)
+        if result.policy_id!=base["policy_id"] or not (0<len(result.message)<=500 and 0<len(result.explanation)<=500):
+            raise ValueError("Draft failed policy/length validation")
+        return base|{"unverified_llm_draft":result.message,"openai_explanation":result.explanation,
+                     "openai_model":model,"llm_status":"generated",
+                     "draft_mode":"OpenAI structured internal draft — unverified, human review required"}

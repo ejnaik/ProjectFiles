@@ -22,3 +22,7 @@ The full-cohort database is generated locally; public package tests transparentl
 ## ROI-aware extension
 
 The additional checks validate increasing RFM value with recency/frequency at equal average basket value, per-action ROI screening, the 27 aggregate 180-day portfolio scenarios, budget feasibility, recent-and-frequent priority constraints, API minimum-ROI bounds, and absence of individual selections in the published aggregate. The local suite passes 25 tests; browser regression covers 31 prior responsive combinations and the priority/portfolio dashboard. Simulated ROI values are not observed treatment outcomes.
+
+## Version 4
+
+The PostgreSQL integration tests use an actual disposable local PostgreSQL instance and check scoped schema creation, a sentinel in an unrelated schema, unique model-versioned predictions/SHAP rows, persisted campaign upserts, restart persistence and aggregate-only history. The full 6,756-case seed is tested locally. OpenAI contract tests mock the structured-output provider; no API key or paid provider call is used by the tests.

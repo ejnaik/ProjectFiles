@@ -2,7 +2,7 @@
 The 12 existing showcases retain their model representations and IDs; all other
 customers receive tabular scoring only. No additional text vectors are published.
 """
-import argparse, gzip, json, sqlite3, tempfile
+import argparse, gzip, json, hashlib
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -29,32 +29,23 @@ def build(snapshots, trained, llm, out):
         assert np.allclose(a,pred["X"][lookup[i]],equal_nan=True)
     risk=1-pred["pred"]; weights=pred["w"]
     def finite(v):return float(v) if pd.notna(v) and np.isfinite(v) else None
-    with tempfile.TemporaryDirectory() as td:
-        db=Path(td)/"cohort.sqlite"; conn=sqlite3.connect(db)
-        conn.execute("CREATE TABLE cases (id TEXT PRIMARY KEY, risk REAL NOT NULL, issue TEXT, evidence INTEGER NOT NULL, summary TEXT NOT NULL, vector BLOB NOT NULL)")
-        for n,i in enumerate(ordered,1):
-            j=lookup[i]; row=frame.iloc[i]; own=risk[j]
-            case={"id":f"OL-{n:03d}","cutoff":str(row.cutoff.date()),"orders":int(row.orders_30d),
-                  "total_payment":finite(row.total_payment),"review_score":finite(row.mean_review_score),
-                  "has_text":bool(row.has_review_text),"review_issue":CODES[codes[i]] if i in codes else None,
-                  "late_delivered":int(row.late_delivered_orders),"overdue_open":int(row.overdue_open_orders),
-                  "mean_delivery_days":finite(row.mean_delivery_days),"observed_repeat":bool(row.repeat_order_90d),
-                  "contact_consent":"unknown","risk_percentile":float(100*(weights[risk<own].sum()+.5*weights[risk==own].sum())/weights.sum())}
-            case["available_models"]=list(featured[n-1]["models"]) if n<=12 else ["full_tabular"]
-            evidence=bool(case["late_delivered"] or case["overdue_open"] or (case["review_score"] is not None and case["review_score"]<=2) or case["review_issue"] in ("delivery","quality","wrong_or_missing_item","service_or_refund","other_negative"))
-            conn.execute("INSERT INTO cases VALUES(?,?,?,?,?,?)",(case["id"],float(own),case["review_issue"],int(evidence),json.dumps(case,separators=(",",":"),allow_nan=False),np.asarray(pred["X"][j],dtype="<f4").tobytes()))
-        conn.execute("CREATE INDEX risk_idx ON cases(risk DESC,id)")
-        conn.execute("CREATE INDEX evidence_idx ON cases(evidence,risk DESC)")
-        conn.commit();assert conn.execute("SELECT COUNT(*) FROM cases").fetchone()[0]==6756
-        conn.close()
-        compressed=gzip.compress(db.read_bytes(),compresslevel=9,mtime=0)
-    for p in out.glob("cohort.sqlite.gz.part*"):p.unlink()
-    # Small deterministic parts keep git transport and free-host startup manageable.
-    parts=[compressed[i:i+150000] for i in range(0,len(compressed),150000)]
-    for i,part in enumerate(parts):(out/f"cohort.sqlite.gz.part{i:02d}").write_bytes(part)
-    import hashlib
-    (out/"cohort_manifest.json").write_text(json.dumps({"count":len(ordered),"parts":len(parts),"sha256":hashlib.sha256(compressed).hexdigest(),"feature_count":int(pred["X"].shape[1]),"scope":"Historical 90-day test cohort; tabular vectors, no verbatim review or original ID."},indent=2)+"\n")
-    print("Packaged",len(ordered),"test customers;",len(compressed),"bytes;",len(parts),"parts")
+    rows=[]
+    for n,i in enumerate(ordered,1):
+        j=lookup[i]; row=frame.iloc[i]; own=risk[j]
+        case={"id":f"OL-{n:03d}","cutoff":str(row.cutoff.date()),"orders":int(row.orders_30d),
+              "total_payment":finite(row.total_payment),"review_score":finite(row.mean_review_score),
+              "has_text":bool(row.has_review_text),"review_issue":CODES[codes[i]] if i in codes else None,
+              "late_delivered":int(row.late_delivered_orders),"overdue_open":int(row.overdue_open_orders),
+              "mean_delivery_days":finite(row.mean_delivery_days),"observed_repeat":bool(row.repeat_order_90d),
+              "contact_consent":"unknown","risk_percentile":float(100*(weights[risk<own].sum()+.5*weights[risk==own].sum())/weights.sum())}
+        pct=case.pop("risk_percentile")
+        case["models"]={"full_tabular":{"vector":[float(v) if np.isfinite(v) else None for v in pred["X"][j]],"expected_inactivity":float(own),"risk_percentile":pct}}
+        rows.append(case)
+    assert len(rows)==6756
+    compressed=gzip.compress(json.dumps(rows,separators=(",",":"),allow_nan=False).encode(),compresslevel=9,mtime=0)
+    (out/"cohort.local.json.gz.private").write_bytes(compressed)
+    (out/"cohort.local.manifest.json").write_text(json.dumps({"count":len(rows),"sha256":hashlib.sha256(compressed).hexdigest(),"scope":"local-only derived tabular features"},indent=2)+"\n")
+    print("Packaged",len(rows),"test customers;",len(compressed),"bytes; local-only JSON archive")
 
 if __name__=="__main__":
     p=argparse.ArgumentParser()

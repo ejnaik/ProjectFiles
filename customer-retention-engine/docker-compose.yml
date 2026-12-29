@@ -1,0 +1,19 @@
+# Local developer database only. Production uses Render secret URL.
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: retention
+      POSTGRES_USER: retention
+      POSTGRES_PASSWORD: local_dev_only
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - retention_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U retention -d retention"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  retention_pgdata:

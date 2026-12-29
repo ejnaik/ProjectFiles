@@ -13,3 +13,5 @@ models/
 
 # Customer-level derived data stays local unless explicitly authorized.
 artifacts/demo/cohort.sqlite.gz.part*
+artifacts/demo/cohort.local.json.gz.private
+artifacts/demo/cohort.local.manifest.json

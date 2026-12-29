@@ -6,6 +6,7 @@ st.set_page_config(page_title="Olist Retention Lab",layout="wide")
 engine=get_service();metrics=engine.metrics
 st.title("Olist Retention Intelligence")
 st.caption("Real Brazilian e-commerce reviews and purchase histories · non-commercial research demo")
+st.caption("Storage: PostgreSQL with persistent history" if engine.cohort.persistent else "Storage: in-memory demo (history is not persisted)")
 a,b,c,d=st.columns(4)
 m=metrics["full"]["metrics"]["tabular"]
 a.metric("Source orders",f'{metrics["cohort"]["source_counts"]["orders"]:,}')
@@ -56,3 +57,8 @@ with campaign:
         st.write(r["solver_status"])
         st.dataframe(pd.DataFrame([{"method":"MILP",**r["optimized"]},{"method":"Greedy",**r["greedy"]},{"method":"Risk-only",**r["risk_only"]}]))
         st.json(r["experiment_design"])
+        engine.cohort.save_campaign(r,{"budget_brl":budget,"specialist_limit":slots,"margin_rate":margin,"scenario":scenario,"min_roi":roi,"focus":focus})
+    st.subheader("Saved campaign history")
+    history=engine.cohort.history()
+    if history["campaigns"]:st.dataframe(pd.DataFrame(history["campaigns"]))
+    else:st.caption("No saved simulations.")
