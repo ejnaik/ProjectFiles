@@ -1,0 +1,175 @@
+{
+  "study": "Matched temporal cohorts, tabular only; fixed hyperparameters; independent sensitivity experiment.",
+  "train_period": [
+    "2017-02-01",
+    "2017-07-01"
+  ],
+  "test_period": [
+    "2018-01-01",
+    "2018-03-01"
+  ],
+  "seed": 42,
+  "train_n": 11100,
+  "test_n": 11754,
+  "feature_cutoff_days": 30,
+  "horizons": {
+    "60": {
+      "train_repeats": 72,
+      "test_repeats": 78,
+      "repeat_prevalence": 0.006636038795303726,
+      "models": {
+        "Logistic regression": {
+          "roc_auc": 0.5376841384035629,
+          "roc_auc_ci95": [
+            0.47473924706388737,
+            0.597160952556636
+          ],
+          "repeat_ap": 0.00840713062308511,
+          "repeat_lift_over_prevalence": 1.2668899146633639,
+          "inactivity_recall_top20": 0.20032545392257622,
+          "repeat_recall_top20": 0.2948717948717949
+        },
+        "Random forest": {
+          "roc_auc": 0.5381497000202036,
+          "roc_auc_ci95": [
+            0.47585028131341084,
+            0.6010196787624846
+          ],
+          "repeat_ap": 0.009124722251743277,
+          "repeat_lift_over_prevalence": 1.3750254531665447,
+          "inactivity_recall_top20": 0.20015416238437822,
+          "repeat_recall_top20": 0.24358974358974358
+        },
+        "XGBoost": {
+          "roc_auc": 0.5206768651013256,
+          "roc_auc_ci95": [
+            0.45297971787405245,
+            0.5733582639382999
+          ],
+          "repeat_ap": 0.007441172044195913,
+          "repeat_lift_over_prevalence": 1.1213273872753688,
+          "inactivity_recall_top20": 0.20015416238437822,
+          "repeat_recall_top20": 0.20512820512820512
+        },
+        "LightGBM": {
+          "roc_auc": 0.5169040591702463,
+          "roc_auc_ci95": [
+            0.4519501157315906,
+            0.5735478238288491
+          ],
+          "repeat_ap": 0.006698513018156025,
+          "repeat_lift_over_prevalence": 1.0094143848128965,
+          "inactivity_recall_top20": 0.1999828708461802,
+          "repeat_recall_top20": 0.16666666666666666
+        }
+      }
+    },
+    "90": {
+      "train_repeats": 102,
+      "test_repeats": 107,
+      "repeat_prevalence": 0.00910328398842947,
+      "models": {
+        "Logistic regression": {
+          "roc_auc": 0.5196099593252925,
+          "roc_auc_ci95": [
+            0.4678837316416164,
+            0.5769967838976624
+          ],
+          "repeat_ap": 0.010244875024071547,
+          "repeat_lift_over_prevalence": 1.125404308719037,
+          "inactivity_recall_top20": 0.200394951489654,
+          "repeat_recall_top20": 0.205607476635514
+        },
+        "Random forest": {
+          "roc_auc": 0.5501862017333893,
+          "roc_auc_ci95": [
+            0.5005885555543965,
+            0.6101123870492501
+          ],
+          "repeat_ap": 0.01169373616764531,
+          "repeat_lift_over_prevalence": 1.2845623823785326,
+          "inactivity_recall_top20": 0.200394951489654,
+          "repeat_recall_top20": 0.2336448598130841
+        },
+        "XGBoost": {
+          "roc_auc": 0.4841172850254648,
+          "roc_auc_ci95": [
+            0.42474709704235736,
+            0.5415676613206722
+          ],
+          "repeat_ap": 0.009177271956862486,
+          "repeat_lift_over_prevalence": 1.0081276129061838,
+          "inactivity_recall_top20": 0.19953636129475402,
+          "repeat_recall_top20": 0.21495327102803738
+        },
+        "LightGBM": {
+          "roc_auc": 0.4873590648267694,
+          "roc_auc_ci95": [
+            0.4327440121358112,
+            0.5425126020177672
+          ],
+          "repeat_ap": 0.00882345853093784,
+          "repeat_lift_over_prevalence": 0.9692610427349848,
+          "inactivity_recall_top20": 0.199793938353224,
+          "repeat_recall_top20": 0.19626168224299065
+        }
+      }
+    },
+    "180": {
+      "train_repeats": 182,
+      "test_repeats": 168,
+      "repeat_prevalence": 0.014293006636038795,
+      "models": {
+        "Logistic regression": {
+          "roc_auc": 0.4889377984924334,
+          "roc_auc_ci95": [
+            0.4385244172975594,
+            0.5289302616869291
+          ],
+          "repeat_ap": 0.015411109483989346,
+          "repeat_lift_over_prevalence": 1.0782272671119688,
+          "inactivity_recall_top20": 0.19972380459174865,
+          "repeat_recall_top20": 0.21428571428571427
+        },
+        "Random forest": {
+          "roc_auc": 0.5469049263067907,
+          "roc_auc_ci95": [
+            0.5036263876558738,
+            0.5856272939220569
+          ],
+          "repeat_ap": 0.017170936566861035,
+          "repeat_lift_over_prevalence": 1.2013523119457417,
+          "inactivity_recall_top20": 0.20067322630761264,
+          "repeat_recall_top20": 0.24404761904761904
+        },
+        "XGBoost": {
+          "roc_auc": 0.5181361125496289,
+          "roc_auc_ci95": [
+            0.4776996161726385,
+            0.557229540681282
+          ],
+          "repeat_ap": 0.015102989340025389,
+          "repeat_lift_over_prevalence": 1.0566698613253478,
+          "inactivity_recall_top20": 0.20032798204729846,
+          "repeat_recall_top20": 0.19642857142857142
+        },
+        "LightGBM": {
+          "roc_auc": 0.5147943844377039,
+          "roc_auc_ci95": [
+            0.4760712269220652,
+            0.5580062953133091
+          ],
+          "repeat_ap": 0.015704150157675664,
+          "repeat_lift_over_prevalence": 1.0987296485316653,
+          "inactivity_recall_top20": 0.20050060417745555,
+          "repeat_recall_top20": 0.19642857142857142
+        }
+      }
+    }
+  },
+  "versions": {
+    "scikit-learn": "1.8.0",
+    "xgboost": "2.1.4",
+    "lightgbm": "4.6.0"
+  }
+}

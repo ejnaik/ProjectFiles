@@ -5,6 +5,7 @@ import gzip,json,math
 import numpy as np
 import xgboost as xgb
 from .agent import RetentionAgent
+from .cohort import Cohort
 
 ROOT=Path(__file__).resolve().parents[1]
 LABELS={"orders_30d":"Orders in first 30 days","days_since_last_order":"Days since last order","total_payment":"Total payment (BRL)","mean_payment":"Mean payment","max_payment":"Largest payment","items":"Items purchased","distinct_products":"Distinct products","distinct_sellers":"Distinct sellers","distinct_categories":"Distinct categories","total_price":"Total item price","total_freight":"Total freight","freight_share":"Freight share","max_installments":"Payment installments","delivered_orders":"Delivered orders","pending_orders":"Orders not delivered at cutoff","mean_delivery_days":"Delivery duration","late_delivered_orders":"Late deliveries","overdue_open_orders":"Overdue open orders","mean_delay_days":"Average delivery delay","review_count":"Reviews available","mean_review_score":"Average rating","min_review_score":"Lowest rating","low_review_count":"Low ratings","has_review_text":"Written feedback present","days_since_review":"Days since review","payment_count":"Payment count","first_purchase_weekday":"Purchase weekday","first_purchase_hour":"Purchase hour"}
@@ -19,10 +20,12 @@ class Engine:
             m=xgb.Booster(params={"nthread":1})
             m.load_model(bytearray(gzip.decompress(path.read_bytes())))
             self.bundles[path.name.removesuffix(".json.gz")]=m
+        self.cohort=Cohort(folder)
+        self.horizon_benchmark=json.loads((folder/"horizon_benchmark.json").read_text())
         self.agent=RetentionAgent(self.root/"policies"/"playbook.json")
 
     def case(self,id):
-        if id not in self.cases:raise KeyError(id)
+        if id not in self.cases:return self.cohort.get(id)
         return self.cases[id]
 
     def summary(self,c):

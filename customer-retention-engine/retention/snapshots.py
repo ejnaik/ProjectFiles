@@ -26,7 +26,9 @@ BASE = [
 def load(raw, name, **kwargs):
     return pd.read_csv(Path(raw)/f"olist_{name}_dataset.csv", **kwargs)
 
-def build(raw, out):
+def build(raw, out, splits=None):
+    # Optional research splits keep the production 90-day snapshot pipeline unchanged.
+    splits = SPLITS if splits is None else splits
     raw, out = Path(raw), Path(out)
     out.mkdir(parents=True, exist_ok=True)
     customers=load(raw,"customers",usecols=["customer_id","customer_unique_id"])
@@ -40,7 +42,7 @@ def build(raw, out):
     cohort["cutoff"]=cohort.first_purchase+pd.Timedelta(days=30)
     cohort["label_end"]=cohort.cutoff+pd.Timedelta(days=HORIZON)
     cohort["split"]=""
-    for k,(lo,hi) in SPLITS.items(): cohort.loc[cohort.cutoff.between(lo,hi,inclusive="left"),"split"]=k
+    for k,(lo,hi) in splits.items(): cohort.loc[cohort.cutoff.between(lo,hi,inclusive="left"),"split"]=k
     cohort=cohort[(cohort.split!="") & (cohort.label_end<=OBS_END)].copy()
     # Keep all placed orders as purchase events, regardless of final status.
     # An eventual cancellation is not an observable pre-cutoff feature.
@@ -101,14 +103,14 @@ def build(raw, out):
         "written_reviews":int(reviews.has_text.sum()),"review_messages":int(reviews.review_comment_message.notna().sum())},
       "splits":{},"features":BASE,
       "raw_sha256":{f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in sorted(raw.glob("*.csv")) if "geolocation" not in f.name}}
-    for k,(lo,hi) in SPLITS.items():
+    for k,(lo,hi) in splits.items():
         g=result[result.split==k]
         metrics["splits"][k]={"start":lo,"end_exclusive":hi,"n":len(g),"inactive":int(g.inactive_90d.sum()),
            "repeat":int(g.repeat_order_90d.sum()),"written":int(g.has_review_text.sum()),
            "repeat_rate":float(g.repeat_order_90d.mean()),"last_label_end":str(g.label_end.max())}
     assert result.index.is_unique and len(result)==sum(s["n"] for s in metrics["splits"].values())
-    assert result.loc[result.split=="train","label_end"].max() < result.loc[result.split=="validation","cutoff"].min()
-    assert result.loc[result.split=="validation","label_end"].max() < result.loc[result.split=="test","cutoff"].min()
+    for left,right in zip(list(splits),list(splits)[1:]):
+        assert result.loc[result.split==left,"label_end"].max() < result.loc[result.split==right,"cutoff"].min()
     (out/"cohort.json").write_text(json.dumps(metrics,indent=2))
     print(json.dumps(metrics["splits"],indent=2));return result
 

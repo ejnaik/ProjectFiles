@@ -8,3 +8,4 @@ httpx==0.28.1
 xgboost==2.1.4
 langchain-core==0.3.40
 faiss-cpu==1.10.0
+scipy>=1.13,<2

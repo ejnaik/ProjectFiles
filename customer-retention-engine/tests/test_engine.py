@@ -35,7 +35,7 @@ class TestEngine(unittest.TestCase):
         c=next(c for c in self.s.cases.values() if not c["has_text"])
         with self.assertRaises(ValueError):self.s.score(c["id"],"pilot_llm")
     def test_unknown_case(self):
-        with self.assertRaises(KeyError):self.s.score("OL-999")
+        with self.assertRaises(KeyError):self.s.score("OL-9999")
     def test_native_exact_additivity(self):
         c=next(iter(self.s.cases));r=self.s.score(c,"full_tabular")
         self.assertAlmostEqual(np.log(r["inactivity_probability"]/(1-r["inactivity_probability"])),r["inactivity_log_odds"],places=4)
@@ -45,7 +45,7 @@ class TestEngine(unittest.TestCase):
                 self.assertEqual(c.get(path).status_code,200)
             self.assertEqual(c.post("/score",json={"customer_id":"OL-001","model":"full_tabular"}).status_code,200)
             self.assertEqual(c.post("/retention-plan",json={"customer_id":"OL-001","model":"full_tabular"}).status_code,200)
-            self.assertEqual(c.post("/score",json={"customer_id":"OL-999","model":"full_tabular"}).status_code,404)
+            self.assertEqual(c.post("/score",json={"customer_id":"OL-9999","model":"full_tabular"}).status_code,404)
             self.assertEqual(c.post("/score",json={"customer_id":"OL-001","model":"made_up"}).status_code,400)
     def test_dashboard_cache_and_revision(self):
         with TestClient(app) as c:
@@ -53,9 +53,9 @@ class TestEngine(unittest.TestCase):
                 response=c.get(path)
                 self.assertEqual(response.status_code,200)
                 self.assertIn('no-store',response.headers['cache-control'])
-                self.assertEqual(response.headers['x-olist-ui-revision'],'review-v3')
+                self.assertEqual(response.headers['x-olist-ui-revision'],'retention-v4')
                 self.assertIn('id="reviewSection"',response.text)
-                self.assertIn('name="olist-ui-revision" content="review-v3"',response.text)
+                self.assertIn('name="olist-ui-revision" content="retention-v4"',response.text)
     def test_metrics_arithmetic(self):
         m=self.s.metrics["full"]["metrics"]["tabular"]
         self.assertAlmostEqual(m["recall_top20"],m["captured"]/m["inactive_weighted"])

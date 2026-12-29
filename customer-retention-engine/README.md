@@ -1,10 +1,25 @@
 # Olist Retention Intelligence — AI-driven customer retention research
 
-**Python • XGBoost • scikit-learn • TreeSHAP • multilingual E5 • Qwen • LangChain • FAISS • FastAPI • Streamlit**
+**Python • XGBoost • LightGBM • scikit-learn • TreeSHAP • Qwen • LangChain • FAISS • SQLite • SciPy/HiGHS MILP • FastAPI • Streamlit**
 
 This replaces the earlier telecom/synthetic complaint experiment with a fresh, evidence-led study on Olist's real anonymized purchase and review records. The application investigates whether genuine customer feedback improves prediction of future purchasing inactivity and supports human-reviewed service recovery. It is **not a production churn or marketing system**.
 
-[Live browser dashboard](https://customer-retention-engine-zxdz.onrender.com) · [FastAPI documentation](https://customer-retention-engine-zxdz.onrender.com/docs) · [Technical project report (PDF)](docs/Olist_Retention_Engine_Technical_Report.pdf)
+[Live browser dashboard](https://customer-retention-engine-zxdz.onrender.com) · [FastAPI documentation](https://customer-retention-engine-zxdz.onrender.com/docs) · [Original technical report (PDF)](docs/Olist_Retention_Engine_Technical_Report.pdf) · [Version 3 research & decision report](docs/decision_optimization.md)
+
+## Version 3 — stronger evidence and decision science
+
+- **6,756 searchable held-out customers in the reproducible local research build**, including the original 12 featured cases. To avoid publishing customer-level derived records without specific authorization, the public package defaults to the 12 existing features and aggregate full-cohort results. Every locally packaged case is scored by the fitted tabular XGBoost model and native TreeSHAP; only featured cases retain their additional text-model vectors.
+- **12 additional model/horizon benchmarks**: logistic regression, random forest, XGBoost and LightGBM, each evaluated at 60/90/180 days on the same 11,100 training and 11,754 test customers. Training labels fully mature before evaluation. No test-driven tuning.
+- **Capacity optimization**: SciPy/HiGHS binary MILP allocates hypothetical standard and specialist internal reviews under a BRL budget, specialist cap and one-action-per-person constraint. Compare with a greedy baseline. Policy eligibility derives from observed evidence; no contacts, refunds or discounts execute.
+- **Experiment planning**: prospective randomized-control sample-size calculation, with assumed effects explicitly separated from actual outcomes.
+
+| Horizon | Test repeaters | Repeat baseline AP | Random forest ROC-AUC (95% CI) | Random forest repeat AP |
+|---|---:|---:|---:|---:|
+| 60 days | 78 | 0.664% | 0.538 (0.476–0.601) | 0.912% |
+| 90 days | 107 | 0.910% | 0.550 (0.501–0.610) | 1.169% |
+| 180 days | 168 | 1.429% | 0.547 (0.504–0.586) | 1.717% |
+
+Random forest had the highest ROC-AUC among the four fixed models at all three horizons. This exploratory comparison does **not** establish strong discrimination or a production-ready model. The original 90-day May holdout and the new January–February sensitivity experiment are distinct; the deployed scoring model is unchanged. See [all 12 benchmark results](artifacts/demo/horizon_benchmark.json) and [aggregate full-cohort campaign sensitivity](artifacts/demo/campaign_benchmark.json). The original PDF documents the initial study; the version 3 report documents all additions and limitations.
 
 ## Results at a glance
 
@@ -61,10 +76,13 @@ XGBoost repeat-event probabilities --> 1-p inactivity --> native TreeSHAP
 LangChain LCEL route --> FAISS retrieval --> policy template --> guard
    |
    v
-FastAPI / HTML dashboard / local Streamlit / human review
+SQLite cohort explorer → FastAPI / HTML dashboard / local Streamlit
+   |
+   v
+Policy-eligible internal review → constrained MILP + experiment planning
 ```
 
-The free Render service uses seven small fitted XGBoost model artifacts and precomputed feature vectors for 12 anonymized historical cases. It does **not** load the E5 or Qwen model at runtime, expose raw reviews, store original customer hashes, execute outreach, or make paid remote calls. Selecting a case executes real XGBoost inference and exact native TreeSHAP; the LCEL policy workflow executes on demand. The eight-category text classifier is only measured in the matched pilot. Optional private live draft generation is available through `RetentionAgent.optional_llm_draft` with an explicitly authorized OpenAI-compatible model endpoint; its draft is unverified and human-reviewed.
+The free Render service uses seven small fitted XGBoost model artifacts and precomputed vectors for 12 featured examples. The local research build supports all 6,756 historical test cases via a derived, locally generated SQLite archive. It does **not** load the E5 or Qwen model at runtime, expose raw reviews, store original customer hashes, execute outreach, or make paid remote calls. Selecting a case executes real XGBoost inference and exact native TreeSHAP; the LCEL policy workflow executes on demand. The eight-category text classifier is only measured in the matched pilot. Optional private live draft generation is available through `RetentionAgent.optional_llm_draft` with an explicitly authorized OpenAI-compatible model endpoint; its draft is unverified and human-reviewed.
 
 The service recovery playbook is educational, **not actual Olist policy**. Contact consent is unknown; the guard forbids automated outreach, discounts, refunds and authorizations. Review text categories are model suggestions, not confirmed issues or evidence of future cancellation.
 
@@ -113,10 +131,13 @@ python -m retention.text_features llm --snapshots artifacts/local/snapshots.parq
 python -m retention.train --scope full --snapshots artifacts/local/snapshots.parquet --cohort artifacts/local/cohort.json --bert artifacts/local/bert.npy --out artifacts/local/trained
 python -m retention.train --scope pilot --snapshots artifacts/local/snapshots.parquet --cohort artifacts/local/cohort.json --bert artifacts/local/bert.npy --llm artifacts/local/llm.jsonl --out artifacts/local/trained
 python -m retention.package_demo --snapshots artifacts/local/snapshots.parquet --cohort artifacts/local/cohort.json --trained artifacts/local/trained --llm artifacts/local/llm.jsonl --out artifacts/demo
+python -m retention.build_cohort --snapshots artifacts/local/snapshots.parquet --trained artifacts/local/trained --llm artifacts/local/llm.jsonl --out artifacts/demo
+python -m retention.horizon_benchmark --raw data/raw --work artifacts/local/horizon --output artifacts/demo/horizon_benchmark.json
+python -m retention.campaign_benchmark --output artifacts/demo/campaign_benchmark.json
 python -m unittest discover -s tests -v
 ```
 
-The model weights and Olist archive are not shipped. On some systems Kaggle may require a free authenticated download; use the [official data page](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), extract the same v2 CSV files to data/raw, and verify hashes in `metrics.json`. New downloads are checksum-verified before publication at the final path, so interrupted transfers can be retried. If the LLM extraction command fails, rerun it with the same snapshot and output path: valid cached rows are retained and unsuccessful rows retried. Embedding inference was approximately 151 s and final 685-review Qwen inference 116 s on the measured local CPU; actual runtimes vary. The package command includes the fixed qualitative audit; those labels are not training inputs. Because model generation and CPU libraries vary, exact outputs are not guaranteed on another platform.
+The model weights, Olist archive and additional row-level derived cohort database are not shipped. The hosted demo defaults to the existing 12 examples; complete the local packaging commands to unlock the full cohort. The aggregate nine-scenario benchmark uses all 6,756 held-out customers and is included in the public package. On some systems Kaggle may require a free authenticated download; use the [official data page](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), extract the same v2 CSV files to data/raw, and verify hashes in `metrics.json`. New downloads are checksum-verified before publication at the final path, so interrupted transfers can be retried. If the LLM extraction command fails, rerun it with the same snapshot and output path: valid cached rows are retained and unsuccessful rows retried. Embedding inference was approximately 151 s and final 685-review Qwen inference 116 s on the measured local CPU; actual runtimes vary. The package command includes the fixed qualitative audit; those labels are not training inputs. Because model generation and CPU libraries vary, exact outputs are not guaranteed on another platform.
 
 ## Dataset license and attribution
 
@@ -127,8 +148,8 @@ Encoder: [Xenova multilingual-e5-small](https://huggingface.co/Xenova/multilingu
 ## CV-ready bullets (truthful, no unmeasured uplift)
 
 - Engineered temporal customer inactivity models on 99,441 Olist orders, benchmarking behavioral and genuine review features.
-- Evaluated XGBoost, multilingual embeddings and Qwen complaint extraction using chronological holdouts, ablations and bootstrap uncertainty.
+- Benchmarked logistic regression, random forest, XGBoost and LightGBM across three horizons using leakage-safe temporal evaluation.
 - Developed LangChain RAG workflows with FAISS, native TreeSHAP explanations and human-reviewed service recovery recommendations.
-- Deployed FastAPI inference and interactive dashboards on Render, validating leakage safeguards and model attribution consistency.
+- Optimized simulated policy-eligible retention review allocation using binary MILP, budget constraints and randomized experiment planning.
 
 **Author:** Ejisaya Naik · December 2026 · Independent portfolio research

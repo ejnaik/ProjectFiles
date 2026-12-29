@@ -70,9 +70,9 @@ def run(url, chromium=None, screenshots=None):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         response=page.goto(url, wait_until="domcontentloaded", timeout=90000)
-        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='review-v3'
+        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v4'
         assert 'no-store' in response.headers.get('cache-control','')
-        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='review-v3'
+        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v4'
         page.locator("#caseSelect option").filter(has_text="OL-005").wait_for(state="attached")
         page.select_option("#caseSelect", "OL-005")  # Support/refund case in the reported screenshot.
         verified = 0
@@ -115,6 +115,24 @@ def run(url, chromium=None, screenshots=None):
         check_boxes(page,with_plan=True)
         assert page.locator('#plan .plan').count()==1
         verified+=1
+        # Verify an expanded customer, full-horizon benchmark and optimizer.
+        page.set_viewport_size({"width":390,"height":900})
+        scope=page.request.get(url.split("/dashboard")[0].rstrip("/")+"/health").json()["cohort_scope"]
+        customer="OL-6756" if scope=="full_historical" else "OL-012"
+        page.fill("#cohortSearch",customer);page.click("#cohortApply")
+        page.locator(f'#cohortRows button[data-id="{customer}"]').wait_for()
+        with page.expect_response(lambda r:r.url.endswith("/score") and r.ok):
+            page.locator(f'#cohortRows button[data-id="{customer}"]').click()
+        page.wait_for_function("(id)=>document.querySelector('#caseSelect').value===id",arg=customer)
+        page.locator(".shap-row").first.wait_for()
+        assert page.locator("#caseSelect").input_value()==customer
+        page.click("#planBtn");page.locator("#plan .plan").wait_for();check_boxes(page,True)
+        page.wait_for_function("document.querySelectorAll('#horizonResults tr').length===12")
+        page.click("#optimizeBtn");page.locator("#campaignResult table").wait_for(timeout=30000)
+        assert "MILP allocation" in page.locator("#campaignResult").inner_text()
+        page.wait_for_function("document.querySelectorAll('#campaignBenchmark tr').length===9")
+        assert "No offers, outreach" in page.locator("#campaignResult").inner_text()
+        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+1")
         assert not errors, errors
         browser.close()
         print(f"PASS: {verified} responsive score/plan combinations; no JavaScript errors.")

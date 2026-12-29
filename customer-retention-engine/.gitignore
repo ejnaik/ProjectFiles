@@ -10,3 +10,6 @@ models/
 *.npy
 *.npz
 *.jsonl
+
+# Customer-level derived data stays local unless explicitly authorized.
+artifacts/demo/cohort.sqlite.gz.part*
