@@ -24,6 +24,8 @@ Augmented minus baseline Recall@20%: **−0.060 percentage points** (relative ch
 
 The unlabeled test CSV (254,655 customers) was successfully batch-scored; it cannot be used to report accuracy. A warm CPU benchmark over 36 calls (12 fictional cases × 3 repeats) measured 62.38 ms median end-to-end scoring + SHAP + plan and 270.59 ms p90; agent-only median was 1.71 ms. These are local machine timings, not measured analyst productivity savings. See [benchmark](artifacts/demo/benchmark.json). See [model card](docs/model_card.md), [methodology](docs/methodology.md) and the machine-readable [metrics](artifacts/demo/metrics.json).
 
+**[Download the six-page project report (PDF)](docs/Customer_Retention_Engine_Project_Report.pdf)** — includes a worked Recall@Top-20% example, holdout calculations, model comparison and deployment details.
+
 ## Hosted portfolio demo
 
 **[Open the live dashboard](https://customer-retention-engine-zxdz.onrender.com)** · [API documentation](https://customer-retention-engine-zxdz.onrender.com/docs)
