@@ -47,6 +47,15 @@ class TestEngine(unittest.TestCase):
             self.assertEqual(c.post("/retention-plan",json={"customer_id":"OL-001","model":"full_tabular"}).status_code,200)
             self.assertEqual(c.post("/score",json={"customer_id":"OL-999","model":"full_tabular"}).status_code,404)
             self.assertEqual(c.post("/score",json={"customer_id":"OL-001","model":"made_up"}).status_code,400)
+    def test_dashboard_cache_and_revision(self):
+        with TestClient(app) as c:
+            for path in ('/', '/dashboard'):
+                response=c.get(path)
+                self.assertEqual(response.status_code,200)
+                self.assertIn('no-store',response.headers['cache-control'])
+                self.assertEqual(response.headers['x-olist-ui-revision'],'review-v3')
+                self.assertIn('id="reviewSection"',response.text)
+                self.assertIn('name="olist-ui-revision" content="review-v3"',response.text)
     def test_metrics_arithmetic(self):
         m=self.s.metrics["full"]["metrics"]["tabular"]
         self.assertAlmostEqual(m["recall_top20"],m["captured"]/m["inactive_weighted"])

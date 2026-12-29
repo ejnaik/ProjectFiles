@@ -15,8 +15,15 @@ class ScoreRequest(BaseModel):
     customer_id:str=Field(pattern=r"^OL-[0-9]{3}$")
     model:str="full_tabular"
 
+@app.get("/dashboard",include_in_schema=False)
 @app.get("/",include_in_schema=False)
-def root():return FileResponse(ROOT/"web"/"index.html",media_type="text/html")
+def root():
+    # The single bundled HTML contains the entire dashboard UI. Revalidate
+    # every visit instead of letting a previous layout survive a redeploy.
+    # /dashboard also provides an independent entry URL for old cached tabs.
+    return FileResponse(ROOT/"web"/"index.html",media_type="text/html",headers={
+        "Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",
+        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"review-v3"})
 @app.get("/health")
 def health():
     s=get_service();return {"status":"ok","dataset":"Olist","version":"2.0.0","models":list(s.bundles),"cases":len(s.cases)}

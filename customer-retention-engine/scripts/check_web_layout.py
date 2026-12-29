@@ -25,6 +25,8 @@ def check_boxes(page, with_plan):
                     scroll:e.scrollWidth,client:e.clientWidth};
         };
         return {risk:b('#riskresult'),button:b('#planBtn'),card:b('.risk-panel'),
+            cases:b('#case'),review:b('#reviewSection'),reviewCard:b('.review-card'),
+            methodology:b('#methodology'),separate:!document.querySelector('#case').contains(document.querySelector('#plan')),
             plan:document.querySelector('#plan .plan') ? b('#plan .plan') : null,
             rows:[...document.querySelectorAll('.shap-row')].map(e => {
                 const r = e.getBoundingClientRect();
@@ -34,6 +36,10 @@ def check_boxes(page, with_plan):
                 pageWidth:document.documentElement.scrollWidth};
     }""")
     risk, button, card = sizes["risk"], sizes["button"], sizes["card"]
+    assert sizes['separate'], sizes
+    assert risk['bottom'] <= card['bottom'] + 1 <= sizes['cases']['bottom'] + 2, sizes
+    assert sizes['cases']['bottom'] <= sizes['review']['top'] + 1, sizes
+    assert sizes['review']['bottom'] <= sizes['methodology']['top'] + 1, sizes
     assert len(sizes["rows"]) == 8, sizes
     assert risk["bottom"] <= button["top"] + 1, sizes
     assert risk["scroll"] <= risk["client"] + 1, sizes
@@ -47,8 +53,10 @@ def check_boxes(page, with_plan):
         previous_bottom = row["bottom"]
     if with_plan:
         plan = sizes["plan"]
-        assert plan and button["bottom"] <= plan["top"] + 1 <= card["bottom"] + 1, sizes
-        assert plan["bottom"] <= card["bottom"] + 1, sizes
+        assert plan and button["bottom"] <= plan["top"] + 1, sizes
+        assert sizes['cases']['bottom'] <= plan['top'] + 1, sizes
+        assert plan["bottom"] <= sizes['reviewCard']["bottom"] + 1, sizes
+        assert plan["right"] <= sizes['reviewCard']["right"] + 1, sizes
         assert plan["scroll"] <= plan["client"] + 1, sizes
 
 
@@ -61,14 +69,17 @@ def run(url, chromium=None, screenshots=None):
         page = browser.new_page(viewport={"width": 1280, "height": 900})
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
-        page.goto(url, wait_until="domcontentloaded", timeout=90000)
+        response=page.goto(url, wait_until="domcontentloaded", timeout=90000)
+        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='review-v3'
+        assert 'no-store' in response.headers.get('cache-control','')
+        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='review-v3'
         page.locator("#caseSelect option").filter(has_text="OL-005").wait_for(state="attached")
         page.select_option("#caseSelect", "OL-005")  # Support/refund case in the reported screenshot.
         verified = 0
         for width in WIDTHS:
             page.set_viewport_size({"width": width, "height": 900})
             # Recalculate first to test loading, score-only and score-plus-plan states.
-            variants = MODELS if width == 1280 else ("full_bert",)
+            variants = MODELS if width in (390, 1280) else ("full_bert",)
             for model in variants:
                 page.select_option("#modelSelect", model)
                 page.click("#scoreBtn")
@@ -82,13 +93,28 @@ def run(url, chromium=None, screenshots=None):
             if screenshots and width in (390,1440):
                 screenshots.mkdir(parents=True,exist_ok=True)
                 page.locator(".risk-panel").screenshot(path=str(screenshots/f"risk-{width}.png"))
+                page.locator("#reviewSection").screenshot(path=str(screenshots/f"review-{width}.png"))
+                page.screenshot(path=str(screenshots/f"dashboard-{width}.png"),full_page=True)
             print(f"{width}px: {len(variants)} model(s) — chart and plan non-overlapping",flush=True)
         # Switching a model clears the stale score and plan; it may not offer a
         # retention plan until that newly selected model has actually scored.
         page.select_option("#modelSelect", "pilot_llm")
         assert page.locator("#plan").inner_text() == ""
+        assert not page.locator("#plan").is_visible()
         assert page.locator("#planBtn").is_disabled()
         assert page.locator(".shap-row").count() == 0
+        # Exercise every customer; long policy text must grow independently of
+        # the selected model, and repeating a plan must not accumulate content.
+        for case_id in page.locator('#caseSelect option').all_text_contents():
+            page.select_option('#caseSelect',case_id)
+            page.click('#scoreBtn');page.locator('.shap-row').first.wait_for()
+            page.click('#planBtn');page.locator('#plan .plan').wait_for()
+            check_boxes(page,with_plan=True)
+            verified+=1
+        page.click('#planBtn');page.locator('#plan .plan').wait_for()
+        check_boxes(page,with_plan=True)
+        assert page.locator('#plan .plan').count()==1
+        verified+=1
         assert not errors, errors
         browser.close()
         print(f"PASS: {verified} responsive score/plan combinations; no JavaScript errors.")
