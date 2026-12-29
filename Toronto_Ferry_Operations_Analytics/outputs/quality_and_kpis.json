@@ -1,0 +1,33 @@
+{
+  "raw_rows": 261538,
+  "valid_rows": 261538,
+  "invalid_rows": 0,
+  "exact_duplicate_rows": 0,
+  "first_timestamp": "2015-05-01 13:30:00",
+  "last_timestamp": "2025-12-21 22:30:00",
+  "calendar_buckets": 373189,
+  "recorded_zero_sales": 20548,
+  "recorded_zero_redemptions": 27830,
+  "unobserved_buckets_in_span": 111651,
+  "total_sales": 12972051,
+  "total_redemptions": 12785293,
+  "calendar_days": 3888,
+  "observed_days": 3882,
+  "eligible_days": 3864,
+  "low_coverage_or_boundary_days": 24,
+  "peak_day": "2018-07-01",
+  "peak_day_redemptions": 25748,
+  "peak_15min_redemptions": 7216,
+  "peak_15min_timestamp": "2023-08-15 20:15:00",
+  "top_10pct_bucket_share": 0.6168625153917082,
+  "weekend_mean_daily": 4973.648501362398,
+  "weekday_mean_daily": 2644.884183858125,
+  "weekend_paired_difference": 2359.472962962963,
+  "weekend_difference_ci95": [
+    2066.8792916666666,
+    2671.0096157407406
+  ],
+  "paired_weeks": 540,
+  "sales_redemption_daily_spearman": 0.9734989245089939,
+  "anomaly_days": 575
+}

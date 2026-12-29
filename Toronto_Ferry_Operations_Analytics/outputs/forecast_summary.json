@@ -1,0 +1,14 @@
+{
+  "selected_on_validation": "Histogram gradient boosting",
+  "validation_MAE": 1141.0623575364134,
+  "test_MAE": 1027.9363252924177,
+  "test_WAPE_pct": 23.75898768922036,
+  "test_RMSE": 1713.2704113436237,
+  "test_empirical_band_coverage": 0.8888888888888888,
+  "validation_band_half_width": 2618.531263106578,
+  "train_days": 2755,
+  "validation_days": 365,
+  "test_days": 351,
+  "peak_plan_date": "2025-08-02",
+  "peak_plan_daily_forecast": 19609.11480490025
+}

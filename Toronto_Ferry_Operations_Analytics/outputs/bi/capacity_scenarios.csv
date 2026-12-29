@@ -1,0 +1,5 @@
+scenario,demand_multiplier,assumed_seats_per_dispatch,max_dispatches_per_hour,dispatch_budget,modeled_demand,planned_dispatches,planned_capacity,uncovered_demand,modeled_coverage_pct,modeled_capacity_loading_pct
+Constrained,1.000,350,5,35,19609.115,35,12250,7359.115,62.471,100.000
+Reference,1.000,400,6,45,19609.115,45,18000,1731.778,91.169,99.319
+Surge,1.250,400,6,45,24511.394,45,18000,6511.394,73.435,100.000
+Expanded,1.250,450,7,60,24511.394,60,27000,141.155,99.424,90.260
