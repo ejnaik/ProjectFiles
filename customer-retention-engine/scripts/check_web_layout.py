@@ -1,0 +1,103 @@
+"""Optional real-browser regression test for the hosted dashboard.
+
+Start the FastAPI server, then install Playwright with
+`python -m pip install playwright` and `python -m playwright install chromium`.
+Run `python scripts/check_web_layout.py --url http://127.0.0.1:8000`.
+Pass --chromium /path/to/chromium to use an existing local Chromium install.
+"""
+import argparse
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+WIDTHS = (320, 390, 768, 1024, 1280, 1440)
+MODELS = ("full_tabular", "full_tfidf", "full_bert", "pilot_tabular",
+          "pilot_tfidf", "pilot_bert", "pilot_llm")
+
+
+def check_boxes(page, with_plan):
+    # Use actual CSS geometry, rather than merely checking for text in the DOM.
+    # This catches the original fixed-height skeleton/stacking regression.
+    sizes = page.evaluate("""() => {
+        const b = s => {
+            const e = document.querySelector(s);
+            const r = e.getBoundingClientRect();
+            return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,
+                    scroll:e.scrollWidth,client:e.clientWidth};
+        };
+        return {risk:b('#riskresult'),button:b('#planBtn'),card:b('.risk-panel'),
+            plan:document.querySelector('#plan .plan') ? b('#plan .plan') : null,
+            rows:[...document.querySelectorAll('.shap-row')].map(e => {
+                const r = e.getBoundingClientRect();
+                return {top:r.top,bottom:r.bottom,left:r.left,right:r.right,
+                        scroll:e.scrollWidth,client:e.clientWidth};
+            }), viewport:document.documentElement.clientWidth,
+                pageWidth:document.documentElement.scrollWidth};
+    }""")
+    risk, button, card = sizes["risk"], sizes["button"], sizes["card"]
+    assert len(sizes["rows"]) == 8, sizes
+    assert risk["bottom"] <= button["top"] + 1, sizes
+    assert risk["scroll"] <= risk["client"] + 1, sizes
+    assert sizes["pageWidth"] <= sizes["viewport"] + 1, sizes
+    previous_bottom = risk["top"]
+    for row in sizes["rows"]:
+        assert previous_bottom <= row["top"] + 1, sizes
+        assert risk["left"] <= row["left"] + 1 and row["right"] <= risk["right"] + 1, sizes
+        assert row["bottom"] <= risk["bottom"] + 1, sizes
+        assert row["scroll"] <= row["client"] + 1, sizes
+        previous_bottom = row["bottom"]
+    if with_plan:
+        plan = sizes["plan"]
+        assert plan and button["bottom"] <= plan["top"] + 1 <= card["bottom"] + 1, sizes
+        assert plan["bottom"] <= card["bottom"] + 1, sizes
+        assert plan["scroll"] <= plan["client"] + 1, sizes
+
+
+def run(url, chromium=None, screenshots=None):
+    with sync_playwright() as playwright:
+        kwargs = {"headless": True}
+        if chromium:
+            kwargs["executable_path"] = chromium
+        browser = playwright.chromium.launch(**kwargs)
+        page = browser.new_page(viewport={"width": 1280, "height": 900})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(url, wait_until="domcontentloaded", timeout=90000)
+        page.locator("#caseSelect option").filter(has_text="OL-005").wait_for(state="attached")
+        page.select_option("#caseSelect", "OL-005")  # Support/refund case in the reported screenshot.
+        verified = 0
+        for width in WIDTHS:
+            page.set_viewport_size({"width": width, "height": 900})
+            # Recalculate first to test loading, score-only and score-plus-plan states.
+            variants = MODELS if width == 1280 else ("full_bert",)
+            for model in variants:
+                page.select_option("#modelSelect", model)
+                page.click("#scoreBtn")
+                page.locator(".shap-row").first.wait_for()
+                check_boxes(page, with_plan=False)
+                page.click("#planBtn")
+                page.locator("#plan .plan").wait_for()
+                assert "P04" in page.locator("#plan h3").inner_text()
+                check_boxes(page, with_plan=True)
+                verified += 1
+            if screenshots and width in (390,1440):
+                screenshots.mkdir(parents=True,exist_ok=True)
+                page.locator(".risk-panel").screenshot(path=str(screenshots/f"risk-{width}.png"))
+            print(f"{width}px: {len(variants)} model(s) — chart and plan non-overlapping",flush=True)
+        # Switching a model clears the stale score and plan; it may not offer a
+        # retention plan until that newly selected model has actually scored.
+        page.select_option("#modelSelect", "pilot_llm")
+        assert page.locator("#plan").inner_text() == ""
+        assert page.locator("#planBtn").is_disabled()
+        assert page.locator(".shap-row").count() == 0
+        assert not errors, errors
+        browser.close()
+        print(f"PASS: {verified} responsive score/plan combinations; no JavaScript errors.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--url", default="http://127.0.0.1:8000")
+    parser.add_argument("--chromium")
+    parser.add_argument("--screenshots",type=Path)
+    args = parser.parse_args()
+    run(args.url,args.chromium,args.screenshots)

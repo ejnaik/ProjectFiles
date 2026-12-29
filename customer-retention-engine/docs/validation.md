@@ -10,3 +10,5 @@
 - Render deployment uses the existing free service from the repository's main branch; public service is read-only advisory and never executes actions.
 
 Local run: 17 tests, including a fixture proving that a future review, delivery and order are excluded from predictors. Regression fixtures also verify that interrupted downloads leave no partially published archive/model and that failed, corrupt or incomplete LLM cache entries are safely retried while existing valid outputs are reused.
+
+Dashboard browser regression: `scripts/check_web_layout.py` verifies real element geometry after scoring and generating a retention plan, including the previously affected support/refund case OL-005. On Chromium, 12 score/plan combinations passed across six screen widths (320–1440 px), covering all seven scoring models at 1280 px. The chart, action button, plan and panel boundaries no longer intersect; no JavaScript errors were observed. The optional script requires Playwright and a running FastAPI service; installation and usage are documented at the top of the script.
