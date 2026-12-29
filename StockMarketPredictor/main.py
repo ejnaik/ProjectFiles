@@ -17,7 +17,7 @@ from research_agent import research_events
 import research_uploads as uploads
 from research_sources import provider_status
 from market_forecast import market_analysis
-app=FastAPI(title="FinIntel AI",version="4.0.0",description="Multi-source financial intelligence, private document research and quantitative analytics.")
+app=FastAPI(title="FinIntel AI",version="4.1.0",description="Multi-source financial intelligence, private document research and quantitative analytics.")
 app.mount("/static",StaticFiles(directory=ROOT/"web"),name="static")
 class Request(BaseModel):
     ticker:str=Field(min_length=1,max_length=20)
@@ -27,7 +27,7 @@ class Request(BaseModel):
 @app.get("/forecasts")
 def index(): return FileResponse(ROOT/"web"/"index.html")
 @app.get("/health")
-def health(): return {"status":"ok","project":"FinIntel AI","version":"4.0.0","datasets":len(symbols()),"llm_configured":llm_configured(),"topic_model_trained":(ROOT/"artifacts"/"topic_model.joblib").exists()}
+def health(): return {"status":"ok","project":"FinIntel AI","version":"4.1.0","datasets":len(symbols()),"llm_configured":llm_configured(),"topic_model_trained":(ROOT/"artifacts"/"topic_model.joblib").exists()}
 @app.get("/symbols")
 def available(): return symbols()
 @app.post("/predict")

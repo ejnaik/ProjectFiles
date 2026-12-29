@@ -1,4 +1,4 @@
-# FinIntel AI v4.0 — Multi-Source Financial Research & Intelligence Agent
+# FinIntel AI v4.1 — Multi-Source Financial Research & Intelligence Agent
 **Multi-source financial research workbench** — LangChain-only upgrade to the original StockMarketPredictor.
 
 FinIntel combines a trained financial topic classifier, next-session research forecasts, risk monitoring, chronological validation, persistent Chroma retrieval, and a conversational financial research assistant. The chatbot uses **LangChain's tool-calling and streaming APIs**, never LangGraph. It runs locally without a key using deterministic analytical answers; with a valid new OpenAI key it streams conversational LLM responses.
