@@ -1,0 +1,14 @@
+{
+  "calls": 36,
+  "unique_fictional_cases": 12,
+  "mode": "local template, warm process, CPU, no network",
+  "end_to_end_score_shap_plan": {
+    "median_ms": 62.38,
+    "p90_ms": 270.59
+  },
+  "agent_only": {
+    "median_ms": 1.71,
+    "p90_ms": 2.26
+  },
+  "manual_triage_reduction_measured": false
+}

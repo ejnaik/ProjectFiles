@@ -1,0 +1,155 @@
+{
+  "dataset_rows_received": 594194,
+  "rows_used": 594194,
+  "seed": 42,
+  "split_sizes": {
+    "train": 356516,
+    "validation": 118839,
+    "holdout": 118839
+  },
+  "churn_rate": 0.225207592133209,
+  "support_source": "synthetic_target_blind",
+  "extractor": "offline",
+  "support_stats": {
+    "missing": 267492,
+    "unique_extractions": 35,
+    "present": 326702
+  },
+  "device": "cpu",
+  "versions": {
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scikit-learn": "1.8.0",
+    "xgboost": "3.5.0",
+    "shap": "0.54.1",
+    "joblib": "1.5.3",
+    "python": "3.12.16"
+  },
+  "models": {
+    "tabular": {
+      "validation": {
+        "population": 118839,
+        "churners": 26764,
+        "contact_capacity": 23768,
+        "captured_churners": 17007,
+        "recall_at_20": 0.6354431325661336,
+        "precision_at_20": 0.7155419050824638,
+        "lift_at_20": 3.1771889275928458,
+        "roc_auc": 0.9150869609660822,
+        "pr_auc": 0.7510028843359854,
+        "brier": 0.0957857295870781
+      },
+      "holdout": {
+        "population": 118839,
+        "churners": 26763,
+        "contact_capacity": 23768,
+        "captured_churners": 16885,
+        "recall_at_20": 0.6309083436087135,
+        "precision_at_20": 0.7104089532144059,
+        "lift_at_20": 3.1545151735996257,
+        "roc_auc": 0.9148803614023708,
+        "pr_auc": 0.7484575759104173,
+        "brier": 0.09608311951160431
+      },
+      "best_iteration": 349,
+      "thresholds": {
+        "high": 0.5117989778518677,
+        "medium": 0.07027563452720642
+      }
+    },
+    "augmented": {
+      "validation": {
+        "population": 118839,
+        "churners": 26764,
+        "contact_capacity": 23768,
+        "captured_churners": 17020,
+        "recall_at_20": 0.6359288596622329,
+        "precision_at_20": 0.7160888589700437,
+        "lift_at_20": 3.1796175426371627,
+        "roc_auc": 0.9150249442507966,
+        "pr_auc": 0.7506581902934673,
+        "brier": 0.0958150178194046
+      },
+      "holdout": {
+        "population": 118839,
+        "churners": 26763,
+        "contact_capacity": 23768,
+        "captured_churners": 16869,
+        "recall_at_20": 0.6303105033068042,
+        "precision_at_20": 0.709735779198923,
+        "lift_at_20": 3.151525997243239,
+        "roc_auc": 0.9148995284445017,
+        "pr_auc": 0.7486482137454505,
+        "brier": 0.09607259929180145
+      },
+      "best_iteration": 349,
+      "thresholds": {
+        "high": 0.5112051367759705,
+        "medium": 0.0705251395702362
+      }
+    }
+  },
+  "holdout_recall_delta_pp": -0.0597840301909347,
+  "holdout_relative_recall_change_pct": -0.09475866153390497,
+  "paired_bootstrap_ci_delta_pp": [
+    -0.18164023522610928,
+    0.06493782996155748
+  ],
+  "bootstrap_replicates": 150,
+  "recommended_model": "tabular",
+  "subgroup_diagnostics_tabular": {
+    "gender": {
+      "Male": {
+        "population": 59028,
+        "churners": 13074,
+        "contact_capacity": 11806,
+        "captured_churners": 8300,
+        "recall_at_20": 0.6348477895058896,
+        "precision_at_20": 0.7030323564289345,
+        "lift_at_20": 3.1741314008939225,
+        "roc_auc": 0.914579050021282,
+        "pr_auc": 0.746206297364161,
+        "brier": 0.09542442113161087
+      },
+      "Female": {
+        "population": 59811,
+        "churners": 13689,
+        "contact_capacity": 11963,
+        "captured_churners": 8583,
+        "recall_at_20": 0.6269997808459347,
+        "precision_at_20": 0.7174621750397058,
+        "lift_at_20": 3.1347892578931873,
+        "roc_auc": 0.9151996873727646,
+        "pr_auc": 0.7507416390351722,
+        "brier": 0.09673319011926651
+      }
+    },
+    "SeniorCitizen": {
+      "0": {
+        "population": 105213,
+        "churners": 19959,
+        "contact_capacity": 21043,
+        "captured_churners": 13623,
+        "recall_at_20": 0.682549225913122,
+        "precision_at_20": 0.647388680321247,
+        "lift_at_20": 3.4126812577102736,
+        "roc_auc": 0.9162095618560099,
+        "pr_auc": 0.7161128541081071,
+        "brier": 0.08772501349449158
+      },
+      "1": {
+        "population": 13626,
+        "churners": 6804,
+        "contact_capacity": 2726,
+        "captured_churners": 2442,
+        "recall_at_20": 0.35890652557319225,
+        "precision_at_20": 0.8958180484225972,
+        "lift_at_20": 1.7940059858621853,
+        "roc_auc": 0.8515282842744649,
+        "pr_auc": 0.8384960626121849,
+        "brier": 0.1606200933456421
+      }
+    }
+  },
+  "elapsed_seconds": 38.95
+}

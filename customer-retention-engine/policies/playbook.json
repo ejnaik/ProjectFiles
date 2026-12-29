@@ -1,0 +1,20 @@
+{
+  "version": "demo-1.0",
+  "currency_note": "Fictional telecom playbook. Billing units are illustrative, not a real company's currency.",
+  "policies": [
+    {"id":"P01","title":"Service recovery","text":"Investigate connectivity problems, slow internet, outages, poor tech support or unresolved tickets. Offer a technician callback and escalate unresolved service issues. No automatic credit.",
+     "tiers":["high","medium"],"issue":"reliability","action":"Arrange a service diagnostic and technician callback; verify resolution before proposing commercial changes.","discount_pct":0,"cap":0,"approval":true},
+    {"id":"P02","title":"Billing review","text":"Review unexpected bills, payment problems, high charges, paperless billing, price concerns and disputes. Explain invoice line items and check for billing errors. No unverified credits.",
+     "tiers":["high","medium"],"issue":"billing","action":"Request a billing specialist to explain invoice charges and investigate any discrepancy.","discount_pct":0,"cap":0,"approval":true},
+    {"id":"P03","title":"Loyalty invoice discount","text":"For high-risk consenting month-to-month customers with at least six months tenure, no offer in the past 30 days and no unresolved issue, recommend a one-time 10% next-invoice discount capped at 10 billing units. Human approval mandatory. No stacking.",
+     "tiers":["high"],"issue":"contract","action":"Propose a one-time next-invoice discount of 10%, capped at 10 billing units; confirm eligibility and approval before any commitment.","discount_pct":10,"cap":10,"approval":true},
+    {"id":"P04","title":"Plan fit review","text":"Review subscription fit, month-to-month plans, contract preferences, tenure, streaming services and high monthly charges. Compare available plans without forcing a contract or making new commitments.",
+     "tiers":["high","medium"],"issue":"general","action":"Offer a plan-fit conversation, explain current options and verify the customer prefers any proposed change.","discount_pct":0,"cap":0,"approval":true},
+    {"id":"P05","title":"Onboarding support","text":"For recent customers with short tenure, provide onboarding guidance, online security, internet setup and account help.",
+     "tiers":["high","medium"],"issue":"onboarding","action":"Offer an onboarding check-in and walk through service and account setup.","discount_pct":0,"cap":0,"approval":true},
+    {"id":"P06","title":"Cancellation assistance","text":"Customer mentions leaving, cancelling or switching provider. Prioritize respectful assistance and clarify unresolved issues. Do not obstruct cancellation or pressure the customer.",
+     "tiers":["high","medium"],"issue":"cancellation","action":"Route to a trained representative to address stated concerns and honor the customer's cancellation preference.","discount_pct":0,"cap":0,"approval":true},
+    {"id":"P07","title":"Monitor only","text":"Low risk, no consent for marketing or customer opted out: do not initiate retention outreach. Continue ordinary service monitoring.",
+     "tiers":["low","blocked"],"issue":"monitor","action":"No retention outreach; monitor ordinary service indicators.","discount_pct":0,"cap":0,"approval":false}
+  ]
+}
