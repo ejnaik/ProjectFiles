@@ -26,6 +26,8 @@ The unlabeled test CSV (254,655 customers) was successfully batch-scored; it can
 
 ## Hosted portfolio demo
 
+**[Open the live dashboard](https://customer-retention-engine-zxdz.onrender.com)** · [API documentation](https://customer-retention-engine-zxdz.onrender.com/docs)
+
 The Render browser dashboard serves the same trained XGBoost models, TreeSHAP
 explanations, FAISS retrieval, and LangChain retention workflow from one FastAPI
 service; it uses a lightweight HTML interface to fit the free compute plan.
