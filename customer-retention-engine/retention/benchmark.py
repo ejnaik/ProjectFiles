@@ -1,29 +1,15 @@
-"""Measure local machine workflow latency (NOT human handling-time reduction)."""
-import argparse
-import json
-import time
+"""Measure actual local CPU inference latency; not a manual triage time study."""
+import json,time,statistics
 from pathlib import Path
+from .service import get_service
 import numpy as np
-from .service import get_service,ScoreRequest
-
-def main():
-    p=argparse.ArgumentParser()
-    p.add_argument('--out',type=Path,default=Path('artifacts/local/benchmark.json'))
-    p.add_argument('--repeats',type=int,default=3)
-    a=p.parse_args(); s=get_service()
-    total=[]; workflow=[]
-    # Warm model, explainer and policy index before timing.
-    for case in s.cases.values(): s.plan(ScoreRequest(case=case))
-    for _ in range(a.repeats):
-        for case in s.cases.values():
-            start=time.perf_counter()
-            result=s.plan(ScoreRequest(case=case))
-            total.append((time.perf_counter()-start)*1000)
-            workflow.append(result['plan']['workflow_ms'])
-    def stats(x):return {'median_ms':round(float(np.median(x)),2),'p90_ms':round(float(np.quantile(x,.9)),2)}
-    report={'calls':len(total),'unique_fictional_cases':len(s.cases),'mode':'local template, warm process, CPU, no network',
-            'end_to_end_score_shap_plan':stats(total),'agent_only':stats(workflow),
-            'manual_triage_reduction_measured':False}
-    a.out.parent.mkdir(parents=True,exist_ok=True); a.out.write_text(json.dumps(report,indent=2))
-    print(json.dumps(report,indent=2))
-if __name__=='__main__':main()
+def run():
+    e=get_service();ids=list(e.cases);times=[];agent=[]
+    for _ in range(3):
+        for i in ids:
+            t=time.perf_counter();r=e.score(i,"full_tabular");s=time.perf_counter();e.agent.plan(e.case(i),r);z=time.perf_counter()
+            times.append((z-t)*1000);agent.append((z-s)*1000)
+    return {"calls":len(times),"median_ms":statistics.median(times),"p90_ms":float(np.quantile(times,.9)),
+      "agent_median_ms":statistics.median(agent),"boundary":"Local warm CPU score + native TreeSHAP + deterministic LangChain/FAISS plan; no live LLM generation or analyst time savings."}
+if __name__=="__main__":
+    print(json.dumps(run(),indent=2))

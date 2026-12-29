@@ -1,244 +1,134 @@
-# AI-Driven Customer Retention & Churn Engine
+# Olist Retention Intelligence — AI-driven customer retention research
 
-**A working telecom churn risk and retention decision-support system.** It ranks customers under a limited contact budget, explains individual scores with TreeSHAP, and generates human-reviewable, policy-grounded recommendations through a LangChain workflow. The optional LLM performs strict structured support-log extraction and draft insight generation; eligibility, offer amounts and actions remain deterministic.
+**Python • XGBoost • scikit-learn • TreeSHAP • multilingual E5 • Qwen • LangChain • FAISS • FastAPI • Streamlit**
 
-[Quick start](#quick-start) · [Results](#measured-results) · [Architecture](#architecture) · [Reproduce](#reproduce-training-and-score-new-customers) · [LLM mode](#optional-llm-mode)
+This replaces the earlier telecom/synthetic complaint experiment with a fresh, evidence-led study on Olist's real anonymized purchase and review records. The application investigates whether genuine customer feedback improves prediction of future purchasing inactivity and supports human-reviewed service recovery. It is **not a production churn or marketing system**.
 
-## Measured results
+[Live browser dashboard](https://customer-retention-engine-zxdz.onrender.com) · [FastAPI documentation](https://customer-retention-engine-zxdz.onrender.com/docs) · [Technical project report (PDF)](docs/Olist_Retention_Engine_Technical_Report.pdf)
 
-Two XGBoost models trained on **all 594,194 labeled records** in the supplied telecom dataset, using an identical stratified 60/20/20 train/validation/holdout split. The holdout contains 118,839 customers and 26,763 churners. Both models exclude customer ID, gender, senior status and household attributes.
+## Results at a glance
 
-| Held-out metric | Tabular XGBoost | XGBoost + simulated support signals |
-|---|---:|---:|
-| ROC-AUC | 0.91488 | 0.91490 |
-| PR-AUC (average precision) | 0.74846 | 0.74865 |
-| Recall @ top 20% | **63.09%** | 63.03% |
-| Precision @ top 20% | 71.04% | 70.97% |
-| Lift @ top 20% | 3.155× | 3.152× |
-| Churners captured (23,768 prioritized customers) | 16,885 | 16,869 |
-| Brier score (lower is better) | 0.09608 | 0.09607 |
+- Official Olist v2: **99,441 orders, 96,096 unique customers, 99,224 review rows and 42,687 reviews with a title or written comment**.
+- 34,697 eligible customer snapshots in three separated chronological folds; 13,273 have pre-cutoff written feedback.
+- A snapshot is generated 30 days after a customer's first observed purchase. The target is no subsequently placed order in the next 90 days.
+- **Only 61 of 6,756 full-test customers placed another order** (0.903%). Inactivity prevalence was 99.097%. This is a particularly difficult, severely imbalanced non-contractual retention proxy.
+- **Real** multilingual E5-small ONNX embeddings were computed for 13,273 reviews; genuine local **Qwen2.5-0.5B-Instruct Q4_K_M** extracted a structured issue category from 685 actual reviews, with all outputs schema-validated. No synthetic conversations, paid LLM API, or fabricated text-feature uplift.
+- Measured performance is weak. The LLM is best treated as an advisory review-understanding tool, not an automatic prediction improvement.
 
-Augmented minus baseline Recall@20%: **−0.060 percentage points** (relative change −0.095%; paired customer bootstrap 95% CI from −0.182 to +0.065 pp, 150 replicates). A statistically credible improvement was **not demonstrated**. The recommended scoring model is the tabular model. The augmented model is included to showcase the integration and enable replication with real logs.
+### Full chronological holdout (same 6,756 customers)
 
-> Data limitation: the provided CSVs have no historical support conversations, event timestamps, or retention treatment outcomes. Support text used for this experiment is simulated exclusively from observable customer attributes and randomness, never the churn label. Offline extraction is a deterministic rule-based mock, not an LLM. Neither real LLM feature lift nor manual triage-time reduction has been measured. The demo is not a production deployment.
+| Variant | ROC-AUC | Repeat AP | Inactivity Recall@20% | Inactivity Precision@20% | Lift@20% | Brier |
+|---|---:|---:|---:|---:|---:|---:|
+| Tabular XGBoost | 0.5340 | 0.9734% | 20.0747% | 99.4083% | 1.0031× | 0.008948 |
+| Tabular + TF-IDF/SVD | 0.5138 | 0.9078% | 19.9701% | 98.8905% | 0.9979× | 0.008948 |
+| Tabular + E5/PCA | 0.4640 | 0.8464% | 19.9253% | 98.6686% | 0.9957× | 0.008949 |
 
-The unlabeled test CSV (254,655 customers) was successfully batch-scored; it cannot be used to report accuracy. A warm CPU benchmark over 36 calls (12 fictional cases × 3 repeats) measured 62.38 ms median end-to-end scoring + SHAP + plan and 270.59 ms p90; agent-only median was 1.71 ms. These are local machine timings, not measured analyst productivity savings. See [benchmark](artifacts/demo/benchmark.json). See [model card](docs/model_card.md), [methodology](docs/methodology.md) and the machine-readable [metrics](artifacts/demo/metrics.json).
+Random repeat-ranking AP is 0.9029%; comparing minority average precision is more informative than high majority precision. Random inactivity Recall@20% is about 20%. The baseline identifies 1,344 of 6,695 inactive customers among 1,352 selected customers. No strong targeting improvement is demonstrated (lift ~1.00×). The constant training-prevalence prediction has essentially the same test Brier score. The default score is the simplest full tabular model, **for research only**, not a recommended operational targeting model.
 
-**[Download the six-page project report (PDF)](docs/Customer_Retention_Engine_Project_Report.pdf)** — includes a worked Recall@Top-20% example, holdout calculations, model comparison and deployment details.
+### Matched LLM pilot (259 test written-review customers; 29 repeat purchasers)
 
-## Hosted portfolio demo
+All four models trained and evaluated on the same outcome-stratified, review-bearing pilot. The pilot includes 326 training, 100 validation and 259 test examples. It retains all rare repeaters in each text-bearing split and a seeded random sample of inactive reviewers, weighting each observation by inverse inclusion probability. Thus, the weighted test population comprises 2,720 eligible written-review customers; repeat prevalence 1.0662%. Do not compare these weighted results directly to the full cohort.
 
-**[Open the live dashboard](https://customer-retention-engine-zxdz.onrender.com)** · [API documentation](https://customer-retention-engine-zxdz.onrender.com/docs)
+| Variant | Weighted ROC-AUC | Weighted repeat AP | Weighted inactivity Recall@20% | Lift@20% |
+|---|---:|---:|---:|---:|
+| Tabular XGBoost | 0.4678 | 1.1022% | 19.9554% | 0.9978× |
+| Tabular + TF-IDF/SVD | 0.5361 | 1.2461% | 20.2155% | 1.0108× |
+| Tabular + E5/PCA | 0.5237 | 1.2245% | 20.2155% | 1.0108× |
+| Tabular + Qwen issue | 0.4500 | 1.0385% | 19.8811% | 0.9941× |
 
-The Render browser dashboard serves the same trained XGBoost models, TreeSHAP
-explanations, FAISS retrieval, and LangChain retention workflow from one FastAPI
-service; it uses a lightweight HTML interface to fit the free compute plan.
-The original Streamlit dashboard remains available locally.
+Qwen minus baseline repeat AP: **−0.0638 percentage points**, paired stratified bootstrap 95% interval **−0.4814 to +0.4025 pp** (300 draws). No reliable improvement. Weights represent the complete review-bearing group, not all customers; limits include small sample, extremely rare repeat events and no intervention outcomes.
 
-The public demo only permits the twelve bundled fictional scenarios, does not
-execute retention actions, and disables remote model calls. The optional
-LangChain ChatOpenAI integration is available when running privately with the full
-dependencies and an explicitly authorized key.
+### Independent task: review interpretation
 
-## Quick start
+685 of 685 local Qwen generations passed a strict category schema, but format validity is not semantic correctness. A rating-stratified diagnostic sample of 40 test reviews was semantically annotated by a single assistant before predicted categories were matched. It is **not independent expert ground truth**, and the sampling is not representative. Exact dominant-issue agreement was 40% (macro-F1 0.240). For binary actionable complaint detection: Qwen precision 100%, recall 66.7%, F1 0.800; a simple rating ≤3 baseline had F1 0.833. The low exact-category agreement and missed complaints show why LLM classifications must remain unverified suggestions for a reviewer.
 
-**Python 3.11 or 3.12** (verified using Python 3.12). Unzip the project, open a terminal in `customer-retention-engine`, and run:
+The initial numeric-code prompt collapsed mostly to one category on development samples; a named-label constrained prompt was used for the final fixed pilot. The test audit was not used to tune it.
 
-```bash
-python -m venv .venv
-# Windows PowerShell:
-# .venv\Scripts\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
-python -m pip install -r requirements-tested.txt
-```
-
-Start the backend in terminal 1:
-```bash
-python -m uvicorn retention.api:app --host 127.0.0.1 --port 8000
-```
-Open the [browser dashboard](http://127.0.0.1:8000/) or [Swagger UI](http://127.0.0.1:8000/docs) to explore the API.
-
-Start the dashboard in terminal 2 (activate the same environment):
-```bash
-python -m streamlit run dashboard.py
-```
-Open [Streamlit](http://localhost:8501). Select a fictional customer ID, inspect the risk and SHAP chart, then click **Generate retention plan**. Switch between recommended tabular and experimental augmented models.
-
-Use `requirements.txt` for compatible dependency ranges when retraining on another supported environment. The tested versions are recommended for the included fitted preprocessors.
-
-The included losslessly gzip-compressed XGBoost model JSONs, fitted preprocessing artifacts and twelve fictional scenarios mean **no dataset download, GPU, or paid LLM key is needed to run the default demo**. Remote LLM mode is opt-in. Do not load joblib artifacts from untrusted sources.
-
-### Run tests
-```bash
-python -m unittest discover -s tests -v
-```
-All 16 integration tests passed in the revised project. Test coverage includes LangChain structured JSON parsing, the monitor-only no-LLM route, SHAP additivity, deterministic top-20% metrics, timestamp filtering, target-blind simulation, API schema validation, high/medium/low routing, opt-outs, cancellation, discount safeguards and a mocked LLM failure/selection. The included GitHub Actions workflow is a template for a standalone repository; in this monorepo it remains inside the project folder.
+[Machine-readable metrics](artifacts/demo/metrics.json) · [Audit labels and results](artifacts/demo/llm_audit.json) · [Local timing](artifacts/demo/benchmark.json) · [Methodology](docs/methodology.md) · [Model card](docs/model_card.md)
 
 ## Architecture
 
-```mermaid
-flowchart TD
-  A[Customer snapshot] --> C[Train-only preprocessing]
-  B[Historical support notes] --> D[Pre-cutoff filtering + redaction]
-  D --> E[Optional LLM structured extraction / offline mock]
-  E --> F[Pydantic validated support features]
-  F --> C
-  C --> G[XGBoost risk score]
-  G --> H[Grouped TreeSHAP drivers]
-  G --> I[Risk tier + consent check]
-  H --> I
-  I -->|High| J[Priority human review]
-  I -->|Medium| K[Non-monetary review]
-  I -->|Low or opt-out| L[Monitor only]
-  J --> M[FAISS retrieval + eligibility filters]
-  K --> M
-  L --> M
-  M --> N[Optional LLM policy selection and draft insight]
-  M --> O[Deterministic policy guardrail]
-  N --> O
-  O --> P[FastAPI / Streamlit human-reviewable plan]
-```
-
-### Why the LLM matters here
-Traditional ML predicts churn from structured records. Unstructured customer messages, however, can express frustration, evolving cancellation intent or several overlapping issues. The optional LLM converts such language into a **strict** structured schema (sentiment, urgency, issues, unresolved status). The LLM can also select from retrieved eligible policies and draft natural-language risk commentary. It does not calculate churn probability or invent offers. Deterministic rules validate every policy selection, and canonical offer text/amounts are rendered from policy documents.
-
-The default FAISS index uses normalized TF-IDF vectors and inner-product search (cosine similarity), with explicit support issue priority and eligibility constraints. This is local vector retrieval, not dense semantic embeddings. An optional remote embedding backend is implemented in `retrieval.Playbook(embedding='remote')` for authorized deployments. The shipped API uses local TF-IDF by default.
-
-## Reproduce training and score new customers
-
-Original competition files are not redistributed in the GitHub-ready archive. Copy your supplied training and test files into `data/raw/` (git-ignored). The original notebook's GPU modeling strategy inspired the XGBoost approach; this project's CPU-first split, preprocessing, support feature generation and evaluation are independent implementations suitable for serving.
-
-```bash
-python -m retention.train --train "data/raw/train (3).csv" --out artifacts/local
-# Use --sample 50000 for a quick rehearsal, or --device cuda on a supported GPU.
-python -m retention.score_batch --test "data/raw/test (2).csv" --artifacts artifacts/local --out artifacts/local/test_scores.csv
-```
-
-To serve your newly trained artifacts, set `RETENTION_ARTIFACT_DIR` to their directory before starting the API:
-```powershell
-$env:RETENTION_ARTIFACT_DIR = "artifacts/local"
-```
-Linux/macOS: `export RETENTION_ARTIFACT_DIR=artifacts/local`.
-
-The scoring command produces `id,churn_probability,priority_rank`. Do not publish raw customer files, support notes, model extraction caches or individual real-customer predictions. Demo artifacts are included for a reproducible portfolio demonstration; check your dataset/model redistribution rights before making the repository public.
-
-### Use genuine support logs
-
-Supply CSV columns `id,event_time,as_of,text`. The cutoff must be the actual prediction snapshot date and precede the label horizon. Multiple support messages can be provided, with one common cutoff per customer. The ingestion function filters `event_time < as_of` and combines up to three recent notes. The supplied Kaggle-style tabular dataset lacks dates, so you must supply trustworthy alignment before claiming production performance.
-
-```bash
-python -m retention.train --train data/raw/train.csv --logs data/raw/support_logs.csv --out artifacts/local
-```
-
-For a real validation, replace random splits with chronological train/validation/test windows, define a churn horizon, validate consent and update target definitions. If customers appear across multiple snapshots, group splits by customer/time to prevent leakage. See model card.
-
-## LangChain workflow (beginner-friendly)
-
-The orchestration in `retention/agent.py` is a short LCEL pipeline:
-```python
-from langchain_core.runnables import RunnableLambda
-
-chain = (
-    RunnableLambda(route)      # high, medium, low or blocked
-    | RunnableLambda(review)   # plain Python if/else routing
-    | RunnableLambda(retrieve) # FAISS policy lookup
-    | RunnableLambda(draft)    # optional LLM, skipped for monitor-only
-    | RunnableLambda(validate) # deterministic policy guardrails
-)
-result = chain.invoke(customer_context)
-```
-Every function receives the previous dictionary and returns the updated dictionary. The final validation function returns the plan. There are no graph nodes or graph-specific APIs to learn.
-
-For LLM calls, `retention/llm.py` uses the familiar LangChain pattern:
-```python
-chain = prompt | model | parser
-output = chain.invoke(inputs)
-```
-The prompt uses `ChatPromptTemplate`, the provider model uses `ChatOpenAI`, and the output is checked by `PydanticOutputParser`. We install the focused `langchain-core` and `langchain-openai` packages rather than the larger agent framework. Local template mode still works with no API key.
-
-## Optional LLM mode
-
-An OpenAI-compatible chat-completions endpoint is supported. Choose a model that supports JSON object output. Set credentials as environment variables (do not commit them).
-
-PowerShell:
-```powershell
-$env:OPENAI_API_KEY = "YOUR_KEY"
-$env:LLM_MODEL = "YOUR_JSON_CAPABLE_MODEL"
-# Optional for another authorized OpenAI-compatible endpoint:
-# $env:LLM_BASE_URL = "https://your-authorized-provider/v1"
-```
-macOS/Linux: use `export OPENAI_API_KEY=...` and `export LLM_MODEL=...`.
-
-- For live plan generation, enable the Streamlit toggle or set `use_llm:true` in the `/retention-plan` request.
-- For LLM-extracted features, run a bounded pilot with authorized logs; costs/latency depend on the number of unique support transcripts:
-```bash
-python -m retention.train --train data/raw/train.csv --logs data/raw/support_logs.csv --sample 1000 --extractor llm --allow-remote --out artifacts/local
-```
-- Remote extraction uses strict Pydantic validation, bounded note length, minimal redaction and a digest-keyed local feature cache. It raises on failure, instead of silently mixing LLM and mock features. Never use genuine customer transcripts with a remote service without explicit authorization and appropriate privacy controls. The demo's live plan toggle sends structured drivers and approved policy documents, not raw text.
-- LLM-supported artifacts require `allow_remote_extraction:true` for inference. The demo queue is disabled for them to avoid accidental bulk external calls; use the individual API. The default dashboard is intended for included offline artifacts.
-- Actual remote LLM calls were not exercised; test cases use fake chat models to exercise the real LangChain prompt-and-parser pipeline and mock structured outputs. The default template path and policy retrieval were executed end to end.
-
-## Render configuration
-
-For a single free web service, point Render at this project directory:
-
-- Runtime: Python; Python version: 3.12.10
-- Build: `pip install -r requirements-render.txt`
-- Start: `python -m uvicorn retention.api:app --host 0.0.0.0 --port $PORT --workers 1`
-- Health check: `/health`
-- Set `RETENTION_PUBLIC_DEMO=1`, `RETENTION_NATIVE_TREESHAP=1`, `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, and `MKL_NUM_THREADS=1`.
-
-Native XGBoost exact TreeSHAP contributions avoid importing the larger separate
-SHAP runtime on the 512 MB free instance. The full local workflow still uses the
-SHAP library. The model files are gzip-compressed for source control and loaded
-directly by XGBoost, preserving their exact original bytes. Free services may have
-cold starts.
-
-## API endpoints
-
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/health` | Models loaded, policy version |
-| GET | `/metrics` | Held-out model evaluation |
-| GET | `/customers?model=tabular` | Rank fictional cases |
-| GET | `/customers/{id}` | Demo customer snapshot |
-| POST | `/score` | Risk and grouped SHAP |
-| POST | `/retention-plan` | Score + grounded action, citations and trace |
-
-Example:
-```python
-import httpx
-base = "http://127.0.0.1:8000"
-case = httpx.get(base + "/customers/1001", trust_env=False).json()
-result = httpx.post(base + "/retention-plan", json={"case": case, "model": "tabular", "use_llm": False}, trust_env=False).json()
-print(result["risk"]["score"], result["plan"]["action"])
-```
-
-No endpoint executes offers or contacts customers. The included FastAPI server is a local demo, not an authenticated production API.
-
-## Project layout
-
 ```text
-customer-retention-engine/
-├── retention/          # Annotated feature, train, inference, agent & API modules
-├── dashboard.py        # Streamlit dashboard over FastAPI
-├── web/                # Lightweight hosted browser dashboard
-├── policies/           # Fictional approved policy playbook
-├── data/demo_cases.json # 12 original, fictional customers for demos
-├── artifacts/demo/      # Trained models, preprocessors and metrics
-├── docs/                # Methodology, model card and interview guide
-├── notebooks/           # Walkthrough notebook
-├── tests/               # Integration and safety tests
-├── .github/workflows/   # Continuous integration
-└── requirements*.txt
+Olist orders + customers + payments + items + reviews
+   | customer_unique_id join, point-in-time cutoff, future label
+   v
+Numeric features ---- TF-IDF/SVD ---- multilingual E5/PCA ---- Qwen issue
+   | same split for respective matched comparison; fit transforms on train only
+   v
+XGBoost repeat-event probabilities --> 1-p inactivity --> native TreeSHAP
+   |
+   v
+LangChain LCEL route --> FAISS retrieval --> policy template --> guard
+   |
+   v
+FastAPI / HTML dashboard / local Streamlit / human review
 ```
 
-## Suggested resume wording (based on demonstrated results)
+The free Render service uses seven small fitted XGBoost model artifacts and precomputed feature vectors for 12 anonymized historical cases. It does **not** load the E5 or Qwen model at runtime, expose raw reviews, store original customer hashes, execute outreach, or make paid remote calls. Selecting a case executes real XGBoost inference and exact native TreeSHAP; the LCEL policy workflow executes on demand. The eight-category text classifier is only measured in the matched pilot. Optional private live draft generation is available through `RetentionAgent.optional_llm_draft` with an explicitly authorized OpenAI-compatible model endpoint; its draft is unverified and human-reviewed.
 
-**AI-Driven Customer Retention & Churn Engine** | Python, XGBoost, SHAP, LangChain, FAISS, FastAPI, Streamlit
-- Built and evaluated an end-to-end churn model on 594K labeled telecom records, achieving 0.915 ROC-AUC and 63.1% Recall@Top-20% on a 118.8K-customer holdout.
-- Developed a LangChain + FAISS workflow translating TreeSHAP drivers into policy-grounded retention plans, with structured optional LLM extraction, eligibility guardrails, FastAPI serving and interactive Streamlit triage.
-- Designed a paired support-feature ablation and uncertainty analysis; documented synthetic-log limitations and prerequisites for real-world uplift validation.
+The service recovery playbook is educational, **not actual Olist policy**. Contact consent is unknown; the guard forbids automated outreach, discounts, refunds and authorizations. Review text categories are model suggestions, not confirmed issues or evidence of future cancellation.
 
-Do not claim an improvement from LLM extraction or reduced manual triage time until a real controlled evaluation is completed.
+## Quick start (no dataset, GPU, or LLM key required)
+
+Python 3.12. Create a virtual environment and install the minimal runtime.
+
+```bash
+python -m venv .venv
+# Linux/macOS: source .venv/bin/activate
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+python -m pip install -r requirements-render.txt
+python -m uvicorn retention.api:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000/ and http://127.0.0.1:8000/docs. To run Streamlit and all tests/training, install `requirements.txt`:
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run dashboard.py
+python -m unittest discover -s tests -v
+python -m retention.benchmark
+```
+
+## Reproduce the actual research
+
+Download the official Olist v2 dataset and local model weights. All downloads are checksum-verified. Raw data, weights, individual review text, individual IDs and fitted vocabularies are excluded from version control.
+
+```bash
+python scripts/download_data.py --dest data/raw
+python scripts/download_models.py --dest models
+python -m retention.snapshots --raw data/raw --out artifacts/local
+python -m retention.text_features bert --snapshots artifacts/local/snapshots.parquet --model-dir models/e5 --output artifacts/local/bert.npy --threads 3
+```
+
+Download a CPU build of [llama.cpp](https://github.com/ggml-org/llama.cpp/releases/tag/b13792). Start its local server (the experiment used b13792 and Qwen GGUF; adapt threads to hardware):
+
+```bash
+llama-server -m models/qwen.gguf --host 127.0.0.1 --port 8090 -t 7 -tb 8 -c 12288 -np 16 --kv-unified --no-warmup
+```
+
+In another terminal:
+
+```bash
+python -m retention.text_features llm --snapshots artifacts/local/snapshots.parquet --output artifacts/local/llm.jsonl --workers 16
+python -m retention.train --scope full --snapshots artifacts/local/snapshots.parquet --cohort artifacts/local/cohort.json --bert artifacts/local/bert.npy --out artifacts/local/trained
+python -m retention.train --scope pilot --snapshots artifacts/local/snapshots.parquet --cohort artifacts/local/cohort.json --bert artifacts/local/bert.npy --llm artifacts/local/llm.jsonl --out artifacts/local/trained
+python -m retention.package_demo --snapshots artifacts/local/snapshots.parquet --cohort artifacts/local/cohort.json --trained artifacts/local/trained --llm artifacts/local/llm.jsonl --out artifacts/demo
+python -m unittest discover -s tests -v
+```
+
+The model weights and Olist archive are not shipped. On some systems Kaggle may require a free authenticated download; use the [official data page](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), extract the same v2 CSV files to data/raw, and verify hashes in `metrics.json`. Embedding inference was approximately 151 s and final 685-review Qwen inference 116 s on the measured local CPU; actual runtimes vary. The package command includes the fixed qualitative audit; those labels are not training inputs. Because model generation and CPU libraries vary, exact outputs are not guaranteed on another platform.
+
+## Dataset license and attribution
+
+This independent non-commercial portfolio project credits Olist and collaborators for the [Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), license [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The derived Olist artifacts and report are shared under the same CC BY-NC-SA 4.0 terms; raw records are not redistributed. The actual dataset has anonymized commercial orders and reviews submitted by customers, with company identifiers replaced. The original source is not an Olist endorsement.
+
+Encoder: [Xenova multilingual-e5-small](https://huggingface.co/Xenova/multilingual-e5-small), based on [intfloat multilingual-e5-small](https://huggingface.co/intfloat/multilingual-e5-small). Local generative model: [Qwen2.5-0.5B-Instruct-GGUF](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF). Refer to corresponding model license cards for independent model-weight use.
+
+## CV-ready bullets (truthful, no unmeasured uplift)
+
+- Engineered temporal customer inactivity models on 99,441 Olist orders, benchmarking behavioral and genuine review features.
+- Evaluated XGBoost, multilingual embeddings and Qwen complaint extraction using chronological holdouts, ablations and bootstrap uncertainty.
+- Developed LangChain RAG workflows with FAISS, native TreeSHAP explanations and human-reviewed service recovery recommendations.
+- Deployed FastAPI inference and interactive dashboards on Render, validating leakage safeguards and model attribution consistency.
+
+**Author:** Ejisaya Naik · December 2026 · Independent portfolio research

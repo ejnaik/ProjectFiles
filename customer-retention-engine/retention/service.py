@@ -1,106 +1,55 @@
-"""Serving layer shared by the API and tests. All case data shipped with the demo is fictional."""
-from functools import lru_cache
-import json
-import os
+"""Lightweight inference service. XGBoost's native TreeSHAP is exact for the saved trees."""
 from pathlib import Path
-from typing import Literal
-import joblib
-import pandas as pd
-from pydantic import BaseModel,ConfigDict,Field
-from .config import ARTIFACTS,ROOT
-from .model import predict,explain,load_classifier
-from .support import feature_rows
+from functools import lru_cache
+import gzip,json,math
+import numpy as np
+import xgboost as xgb
 from .agent import RetentionAgent
 
-YesNo=Literal['Yes','No']
-InternetFeature=Literal['Yes','No','No internet service']
-class Customer(BaseModel):
-    model_config=ConfigDict(extra='forbid')
-    id:int
-    tenure:int=Field(ge=0,le=120)
-    PhoneService:YesNo
-    MultipleLines:Literal['Yes','No','No phone service']
-    InternetService:Literal['DSL','Fiber optic','No']
-    OnlineSecurity:InternetFeature
-    OnlineBackup:InternetFeature
-    DeviceProtection:InternetFeature
-    TechSupport:InternetFeature
-    StreamingTV:InternetFeature
-    StreamingMovies:InternetFeature
-    Contract:Literal['Month-to-month','One year','Two year']
-    PaperlessBilling:YesNo
-    PaymentMethod:Literal['Electronic check','Mailed check','Bank transfer (automatic)','Credit card (automatic)']
-    MonthlyCharges:float=Field(ge=0,le=10000,allow_inf_nan=False)
-    TotalCharges:float=Field(ge=0,le=1000000,allow_inf_nan=False)
+ROOT=Path(__file__).resolve().parents[1]
+LABELS={"orders_30d":"Orders in first 30 days","days_since_last_order":"Days since last order","total_payment":"Total payment (BRL)","mean_payment":"Mean payment","max_payment":"Largest payment","items":"Items purchased","distinct_products":"Distinct products","distinct_sellers":"Distinct sellers","distinct_categories":"Distinct categories","total_price":"Total item price","total_freight":"Total freight","freight_share":"Freight share","max_installments":"Payment installments","delivered_orders":"Delivered orders","pending_orders":"Orders not delivered at cutoff","mean_delivery_days":"Delivery duration","late_delivered_orders":"Late deliveries","overdue_open_orders":"Overdue open orders","mean_delay_days":"Average delivery delay","review_count":"Reviews available","mean_review_score":"Average rating","min_review_score":"Lowest rating","low_review_count":"Low ratings","has_review_text":"Written feedback present","days_since_review":"Days since review","payment_count":"Payment count","first_purchase_weekday":"Purchase weekday","first_purchase_hour":"Purchase hour"}
 
-class Case(BaseModel):
-    model_config=ConfigDict(extra='forbid')
-    customer:Customer
-    support_text:str=Field(default='',max_length=6000)
-    consent:bool=False
-    days_since_offer:int|None=Field(default=None,ge=0)
-    label:str=''
-
-class ScoreRequest(BaseModel):
-    model_config=ConfigDict(extra='forbid')
-    case:Case
-    model:Literal['tabular','augmented']='tabular'
-    allow_remote_extraction:bool=False
-    use_llm:bool=False
-
-class RetentionService:
-    def __init__(self,artifact_dir=ARTIFACTS):
-        self.path=Path(artifact_dir)
-        self.metrics=json.loads((self.path/'metrics.json').read_text())
+class Engine:
+    def __init__(self,root=ROOT):
+        self.root=Path(root);folder=self.root/"artifacts"/"demo"
+        self.metrics=json.loads((folder/"metrics.json").read_text())
+        self.cases={c["id"]:c for c in json.loads((folder/"cases.json").read_text())}
         self.bundles={}
-        for name in ['tabular','augmented']:
-            # Only load joblib files you created/trust: pickle-based artifacts can execute code.
-            bundle=joblib.load(self.path/f'{name}.joblib')
-            clf=load_classifier(self.path/f'{name}.xgb.json')
-            clf.set_params(device='cpu',n_jobs=1 if os.getenv('RETENTION_PUBLIC_DEMO')=='1' else 2)
-            bundle['classifier']=clf; self.bundles[name]=bundle
-        self.agent=RetentionAgent()
-        cases=json.loads((ROOT/'data'/'demo_cases.json').read_text())
-        self.cases={c.customer.id:c for c in map(Case.model_validate,cases)}
+        for path in sorted(folder.glob("*.json.gz")):
+            m=xgb.Booster(params={"nthread":1})
+            m.load_model(bytearray(gzip.decompress(path.read_bytes())))
+            self.bundles[path.name.removesuffix(".json.gz")]=m
+        self.agent=RetentionAgent(self.root/"policies"/"playbook.json")
 
-    def row(self,case,model,allow_remote):
-        bundle=self.bundles[model]
-        # Keep the augmented inference feature extractor consistent with its training mode.
-        # Tabular models never consume these features, but policy filtering can use them.
-        mode=bundle['extractor'] if model=='augmented' else 'offline'
-        if mode=='llm' and not allow_remote:
-            raise ValueError('This augmented artifact requires authorized remote extraction.')
-        f,_=feature_rows([case.customer.id],{case.customer.id:case.support_text},mode)
-        return pd.concat([pd.DataFrame([case.customer.model_dump()]),f],axis=1)
+    def case(self,id):
+        if id not in self.cases:raise KeyError(id)
+        return self.cases[id]
 
-    def score(self,req,include_explanation=True):
-        row=self.row(req.case,req.model,req.allow_remote_extraction)
-        bundle=self.bundles[req.model]
-        p=float(predict(bundle,row)[0]); thresholds=bundle['thresholds']
-        tier='high' if p>=thresholds['high'] else ('medium' if p>=thresholds['medium'] else 'low')
-        result={'id':req.case.customer.id,'model':req.model,'score':p,'tier':tier,
-                'thresholds':thresholds,'support_source':bundle['support_source'],
-                'extractor':bundle['extractor'] if req.model=='augmented' else 'offline (policy only)',
-                'experimental':req.model=='augmented' and bundle['support_source'].startswith('synthetic'),
-                'support_features':row.filter(regex='^support_').iloc[0].to_dict()}
-        if include_explanation: result.update(explain(bundle,row))
-        return result,row
+    def summary(self,c):
+        return {k:v for k,v in c.items() if k!="models"}|{"available_models":list(c["models"])}
 
-    def plan(self,req):
-        risk,row=self.score(req)
-        result=self.agent.run(row.iloc[0].to_dict(),risk['drivers'],risk['score'],risk['tier'],
-                              req.case.consent,req.case.days_since_offer,req.use_llm)
-        return {'risk':risk,'plan':result}
+    def score(self,id,model="full_tabular"):
+        c=self.case(id)
+        if model not in self.bundles or model not in c["models"]:raise ValueError("Model not available for this historical case")
+        row=c["models"][model];booster=self.bundles[model]
+        d=xgb.DMatrix(np.array([row["vector"]],dtype="float32"),feature_names=booster.feature_names)
+        repeat=float(booster.predict(d)[0]);risk=1-repeat
+        # XGBoost output margin and SHAP originally describe repeat ordering, hence negate for inactivity.
+        contrib=-booster.predict(d,pred_contribs=True)[0].astype(float)
+        base=float(contrib[-1]);raw_margin=float(-booster.predict(d,output_margin=True)[0])
+        group={}
+        for k,v in zip(booster.feature_names,contrib[:-1]):
+            label=("TF-IDF text representation" if k.startswith("tfidf_") else "Multilingual encoder text representation" if k.startswith("e5_") else k.replace("llm_","LLM issue: ").replace("_"," ") if k.startswith("llm_") else LABELS.get(k,k))
+            group[label]=group.get(label,0.)+float(v)
+        effects=[{"feature":k,"contribution":v} for k,v in sorted(group.items(),key=lambda q:abs(q[1]),reverse=True)]
+        return {"case_id":id,"model":model,"inactivity_probability":risk,"repeat_probability":repeat,
+           "risk_percentile":row["risk_percentile"],"base_log_odds":base,"inactivity_log_odds":raw_margin,
+           "shap_additivity_error":abs(base+sum(group.values())-raw_margin),"drivers":effects[:8],
+           "scope":"Weighted written-review pilot" if model.startswith("pilot") else "Full chronological cohort",
+           "decision_note":"Research score only. Low minority-event discrimination; do not authorize outreach from score alone."}
 
-    def queue(self,model='tabular'):
-        if self.bundles[model]['extractor']=='llm' and model=='augmented':
-            raise ValueError('Queue disabled for remote extraction; score explicitly authorized cases instead.')
-        out=[]
-        for cid,case in self.cases.items():
-            r,_=self.score(ScoreRequest(case=case,model=model),include_explanation=False)
-            out.append({'id':cid,'label':case.label,'score':r['score'],'tier':r['tier'],
-                        'consent':case.consent,'monthly_charges':case.customer.MonthlyCharges})
-        return sorted(out,key=lambda r:(-r['score'],r['id']))
+    def plan(self,id,model):
+        c=self.case(id);return self.agent.plan(c,self.score(id,model))
 
 @lru_cache(maxsize=1)
-def get_service(): return RetentionService()
+def get_service():return Engine()

@@ -1,12 +1,12 @@
-# Delivery validation
+# Validation checklist
 
-- Full model training completed on 594,194 labeled rows with seeded 60/20/20 split.
-- Both fitted models saved and reloaded from XGBoost JSON plus trusted fitted preprocessing artifacts.
-- All 254,655 unlabeled test rows scored; verified unique IDs, valid [0,1] probabilities, and unique priority ranks. Individual predictions excluded from the archive.
-- Sixteen integration tests passed, including SHAP additivity at 1e-5 precision, API schema, target-blind simulation, pre-cutoff filter and deterministic policy safeguards.
-- Streamlit AppTest executed against the running FastAPI backend: loaded dashboard, selected customer, generated P06 cancellation-assistance plan, switched to opt-out case and generated P07 monitor-only plan. No app exceptions.
-- Every code cell of the walkthrough notebook executed in one shared Python namespace.
-- Warm local CPU latency measured on 36 calls. See benchmark.json. Remote LLM and remote embeddings are not live-tested (credentials unavailable); LangChain prompt/model/parser behavior is exercised using a fake chat model, and policy safeguards using mocked outputs. The default LCEL chain, API and Streamlit smoke test were rerun without the graph dependency.
-- No actual emails, discounts, offers, account actions or public repository uploads performed.
+- Official Kaggle v2 archive checksum verified; source counts and individual CSV SHA-256s in metrics.json.
+- Chronological maturation, one row per customer, review-answer cutoff, delivery timestamp gating.
+- Full model ablation and matched weighted LLM pilot with 685 schema-valid local generations; 300 paired stratified bootstrap draws.
+- Actual encoder inference; local CPU timing only, no claim of manual time saved.
+- Forty-case qualitative text diagnostic; category accuracy 40%, no independent expert label.
+- Seven model artifacts score 12 anonymized historical cases with native SHAP additivity verified.
+- API, score, plan, unknown cases, validation, no original customer IDs/text, no-contact guard, metric arithmetic and model artifact tests.
+- Render deployment uses the existing free service from the repository's main branch; public service is read-only advisory and never executes actions.
 
-Exact direct package versions: requirements-tested.txt.
+Local run: 15 tests passed, including a fixture proving that a future review, delivery and order are excluded from predictors.

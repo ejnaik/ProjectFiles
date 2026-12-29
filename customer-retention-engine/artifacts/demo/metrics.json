@@ -1,155 +1,534 @@
 {
-  "dataset_rows_received": 594194,
-  "rows_used": 594194,
-  "seed": 42,
-  "split_sizes": {
-    "train": 356516,
-    "validation": 118839,
-    "holdout": 118839
-  },
-  "churn_rate": 0.225207592133209,
-  "support_source": "synthetic_target_blind",
-  "extractor": "offline",
-  "support_stats": {
-    "missing": 267492,
-    "unique_extractions": 35,
-    "present": 326702
-  },
-  "device": "cpu",
-  "versions": {
-    "numpy": "2.3.5",
-    "pandas": "2.2.3",
-    "scikit-learn": "1.8.0",
-    "xgboost": "3.5.0",
-    "shap": "0.54.1",
-    "joblib": "1.5.3",
-    "python": "3.12.16"
-  },
-  "models": {
-    "tabular": {
+  "source": "Olist Brazilian E-Commerce (Kaggle v2; CC BY-NC-SA 4.0)",
+  "cohort": {
+    "source": "Olist Brazilian E-Commerce / Kaggle v2",
+    "observation_end": "2018-08-31 23:59:59",
+    "source_counts": {
+      "orders": 99441,
+      "unique_customers": 96096,
+      "reviews": 99224,
+      "written_reviews": 42687,
+      "review_messages": 40977
+    },
+    "splits": {
+      "train": {
+        "start": "2016-10-01",
+        "end_exclusive": "2017-10-01",
+        "n": 22643,
+        "inactive": 22420,
+        "repeat": 223,
+        "written": 8729,
+        "repeat_rate": 0.009848518305878197,
+        "last_label_end": "2017-12-29 23:55:57"
+      },
       "validation": {
-        "population": 118839,
-        "churners": 26764,
-        "contact_capacity": 23768,
-        "captured_churners": 17007,
-        "recall_at_20": 0.6354431325661336,
-        "precision_at_20": 0.7155419050824638,
-        "lift_at_20": 3.1771889275928458,
-        "roc_auc": 0.9150869609660822,
-        "pr_auc": 0.7510028843359854,
-        "brier": 0.0957857295870781
+        "start": "2018-01-01",
+        "end_exclusive": "2018-02-01",
+        "n": 5298,
+        "inactive": 5253,
+        "repeat": 45,
+        "written": 1824,
+        "repeat_rate": 0.008493771234428085,
+        "last_label_end": "2018-05-01 23:50:58"
       },
-      "holdout": {
-        "population": 118839,
-        "churners": 26763,
-        "contact_capacity": 23768,
-        "captured_churners": 16885,
-        "recall_at_20": 0.6309083436087135,
-        "precision_at_20": 0.7104089532144059,
-        "lift_at_20": 3.1545151735996257,
-        "roc_auc": 0.9148803614023708,
-        "pr_auc": 0.7484575759104173,
-        "brier": 0.09608311951160431
-      },
-      "best_iteration": 349,
-      "thresholds": {
-        "high": 0.5117989778518677,
-        "medium": 0.07027563452720642
+      "test": {
+        "start": "2018-05-02",
+        "end_exclusive": "2018-06-01",
+        "n": 6756,
+        "inactive": 6695,
+        "repeat": 61,
+        "written": 2720,
+        "repeat_rate": 0.009029011249259917,
+        "last_label_end": "2018-08-29 23:48:26"
       }
     },
-    "augmented": {
-      "validation": {
-        "population": 118839,
-        "churners": 26764,
-        "contact_capacity": 23768,
-        "captured_churners": 17020,
-        "recall_at_20": 0.6359288596622329,
-        "precision_at_20": 0.7160888589700437,
-        "lift_at_20": 3.1796175426371627,
-        "roc_auc": 0.9150249442507966,
-        "pr_auc": 0.7506581902934673,
-        "brier": 0.0958150178194046
-      },
-      "holdout": {
-        "population": 118839,
-        "churners": 26763,
-        "contact_capacity": 23768,
-        "captured_churners": 16869,
-        "recall_at_20": 0.6303105033068042,
-        "precision_at_20": 0.709735779198923,
-        "lift_at_20": 3.151525997243239,
-        "roc_auc": 0.9148995284445017,
-        "pr_auc": 0.7486482137454505,
-        "brier": 0.09607259929180145
-      },
-      "best_iteration": 349,
-      "thresholds": {
-        "high": 0.5112051367759705,
-        "medium": 0.0705251395702362
-      }
+    "features": [
+      "orders_30d",
+      "days_since_last_order",
+      "total_payment",
+      "mean_payment",
+      "max_payment",
+      "items",
+      "distinct_products",
+      "distinct_sellers",
+      "distinct_categories",
+      "total_price",
+      "total_freight",
+      "freight_share",
+      "max_installments",
+      "delivered_orders",
+      "pending_orders",
+      "mean_delivery_days",
+      "late_delivered_orders",
+      "overdue_open_orders",
+      "mean_delay_days",
+      "review_count",
+      "mean_review_score",
+      "min_review_score",
+      "low_review_count",
+      "has_review_text",
+      "days_since_review",
+      "payment_count",
+      "first_purchase_weekday",
+      "first_purchase_hour"
+    ],
+    "raw_sha256": {
+      "olist_customers_dataset.csv": "983a422239e1712ded753b3bf9ecf47dc73f144d306029dcfa99e70a226883d2",
+      "olist_order_items_dataset.csv": "0bc4d068c4fe38cbb01bd90e8746e3c613fe7b4baef75fab7b0e329701c3e279",
+      "olist_order_payments_dataset.csv": "4f713964f2815dbbaa40b9488268c55aac3627bfce5aa96cf58d1f3616de3cc0",
+      "olist_order_reviews_dataset.csv": "012b61c7593e34f51fa614efdf802b9c7056ce6aae5307ddb93236e7cfc797d7",
+      "olist_orders_dataset.csv": "8df58ef3d2d7e9944010f7beecd9b75367f5588ec6e3c91cec19ae3345ef9ecf",
+      "olist_products_dataset.csv": "3e6569628a17fbc75fd206ee357b59e20364b9afa90f5b6cd5b4d624c58aa9cc",
+      "olist_sellers_dataset.csv": "1f643d2b950373b85735e7794b20986f528d7a000432e7c6f9bcbb44d0846a0e",
+      "product_category_name_translation.csv": "a81f0d1f27b27e7293f761bc79e3ce8f348ee39c4b3ed3e49bde38f478586278"
     }
   },
-  "holdout_recall_delta_pp": -0.0597840301909347,
-  "holdout_relative_recall_change_pct": -0.09475866153390497,
-  "paired_bootstrap_ci_delta_pp": [
-    -0.18164023522610928,
-    0.06493782996155748
-  ],
-  "bootstrap_replicates": 150,
-  "recommended_model": "tabular",
-  "subgroup_diagnostics_tabular": {
-    "gender": {
-      "Male": {
-        "population": 59028,
-        "churners": 13074,
-        "contact_capacity": 11806,
-        "captured_churners": 8300,
-        "recall_at_20": 0.6348477895058896,
-        "precision_at_20": 0.7030323564289345,
-        "lift_at_20": 3.1741314008939225,
-        "roc_auc": 0.914579050021282,
-        "pr_auc": 0.746206297364161,
-        "brier": 0.09542442113161087
+  "full": {
+    "scope": "full",
+    "counts": {
+      "train": {
+        "n": 22643,
+        "repeat": 223
       },
-      "Female": {
-        "population": 59811,
-        "churners": 13689,
-        "contact_capacity": 11963,
-        "captured_churners": 8583,
-        "recall_at_20": 0.6269997808459347,
-        "precision_at_20": 0.7174621750397058,
-        "lift_at_20": 3.1347892578931873,
-        "roc_auc": 0.9151996873727646,
-        "pr_auc": 0.7507416390351722,
-        "brier": 0.09673319011926651
+      "validation": {
+        "n": 5298,
+        "repeat": 45
+      },
+      "test": {
+        "n": 6756,
+        "repeat": 61
       }
     },
-    "SeniorCitizen": {
-      "0": {
-        "population": 105213,
-        "churners": 19959,
-        "contact_capacity": 21043,
-        "captured_churners": 13623,
-        "recall_at_20": 0.682549225913122,
-        "precision_at_20": 0.647388680321247,
-        "lift_at_20": 3.4126812577102736,
-        "roc_auc": 0.9162095618560099,
-        "pr_auc": 0.7161128541081071,
-        "brier": 0.08772501349449158
+    "metrics": {
+      "tabular": {
+        "roc_auc": 0.5339964984879835,
+        "pr_auc_repeat": 0.009733632098898222,
+        "pr_auc_inactive": 0.9922143271915456,
+        "brier": 0.008947957080937126,
+        "recall_top20": 0.20074682598954444,
+        "precision_top20": 0.9940828402366864,
+        "lift_top20": 1.003140204427043,
+        "captured": 1344.0,
+        "selected": 1352.0,
+        "n": 6756,
+        "inactive_weighted": 6695.0,
+        "prevalence": 0.9909709887507401,
+        "repeat_top20": {
+          "recall_top20": 0.2459016393442623,
+          "precision_top20": 0.011094674556213017,
+          "lift_top20": 1.2287806770782812,
+          "captured": 15.0,
+          "selected": 1352.0,
+          "n": 6756,
+          "inactive_weighted": 61.0,
+          "prevalence": 0.009029011249259917
+        },
+        "best_iteration": 1,
+        "feature_count": 28,
+        "variant": "tabular",
+        "scope": "full",
+        "constant_train_prior_brier": 0.008948159796936502
       },
-      "1": {
-        "population": 13626,
-        "churners": 6804,
-        "contact_capacity": 2726,
-        "captured_churners": 2442,
-        "recall_at_20": 0.35890652557319225,
-        "precision_at_20": 0.8958180484225972,
-        "lift_at_20": 1.7940059858621853,
-        "roc_auc": 0.8515282842744649,
-        "pr_auc": 0.8384960626121849,
-        "brier": 0.1606200933456421
+      "tfidf": {
+        "roc_auc": 0.51384076690459,
+        "pr_auc_repeat": 0.009077690262721563,
+        "pr_auc_inactive": 0.9912719948813062,
+        "brier": 0.00894840971936096,
+        "recall_top20": 0.19970126960418222,
+        "precision_top20": 0.988905325443787,
+        "lift_top20": 0.9979155158623189,
+        "captured": 1337.0,
+        "selected": 1352.0,
+        "n": 6756,
+        "inactive_weighted": 6695.0,
+        "prevalence": 0.9909709887507401,
+        "repeat_top20": {
+          "recall_top20": 0.22950819672131148,
+          "precision_top20": 0.010355029585798817,
+          "lift_top20": 1.1468619652730625,
+          "captured": 14.0,
+          "selected": 1352.0,
+          "n": 6756,
+          "inactive_weighted": 61.0,
+          "prevalence": 0.009029011249259917
+        },
+        "best_iteration": 1,
+        "feature_count": 60,
+        "variant": "tfidf",
+        "scope": "full",
+        "constant_train_prior_brier": 0.008948159796936502
+      },
+      "bert": {
+        "roc_auc": 0.4640274734019761,
+        "pr_auc_repeat": 0.008464041476539697,
+        "pr_auc_inactive": 0.9903053973252973,
+        "brier": 0.008948703875306746,
+        "recall_top20": 0.19925317401045556,
+        "precision_top20": 0.9866863905325444,
+        "lift_top20": 0.9956763636202942,
+        "captured": 1334.0,
+        "selected": 1352.0,
+        "n": 6756,
+        "inactive_weighted": 6695.0,
+        "prevalence": 0.9909709887507401,
+        "repeat_top20": {
+          "recall_top20": 0.21311475409836064,
+          "precision_top20": 0.009615384615384616,
+          "lift_top20": 1.0649432534678438,
+          "captured": 13.0,
+          "selected": 1352.0,
+          "n": 6756,
+          "inactive_weighted": 61.0,
+          "prevalence": 0.009029011249259917
+        },
+        "best_iteration": 0,
+        "feature_count": 60,
+        "variant": "bert",
+        "scope": "full",
+        "constant_train_prior_brier": 0.008948159796936502
       }
+    },
+    "comparison": {
+      "tfidf": {
+        "metric": "repeat_average_precision",
+        "n_bootstrap": 300,
+        "difference": -0.0006559418361766593,
+        "ci95": [
+          -0.0033198001974962523,
+          0.001473674227932709
+        ]
+      },
+      "bert": {
+        "metric": "repeat_average_precision",
+        "n_bootstrap": 300,
+        "difference": -0.001269590622358525,
+        "ci95": [
+          -0.0033348704599120123,
+          0.0004238484790377258
+        ]
+      }
+    },
+    "runtime_seconds": 6.51
+  },
+  "pilot": {
+    "scope": "pilot",
+    "counts": {
+      "train": {
+        "n": 326,
+        "repeat": 96
+      },
+      "validation": {
+        "n": 100,
+        "repeat": 10
+      },
+      "test": {
+        "n": 259,
+        "repeat": 29
+      }
+    },
+    "metrics": {
+      "tabular": {
+        "roc_auc": 0.4677661169415304,
+        "pr_auc_repeat": 0.01102232390406259,
+        "pr_auc_inactive": 0.9881696161900386,
+        "brier": 0.010592215532819329,
+        "recall_top20": 0.1995540691192865,
+        "precision_top20": 0.9871323529411765,
+        "lift_top20": 0.9977703455964325,
+        "captured": 537.0,
+        "selected": 544.0,
+        "n": 259,
+        "inactive_weighted": 2691.0,
+        "prevalence": 0.9893382352941177,
+        "repeat_top20": {
+          "recall_top20": 0.2413793103448276,
+          "precision_top20": 0.012867647058823529,
+          "lift_top20": 1.206896551724138,
+          "captured": 7.0,
+          "selected": 544.0,
+          "n": 259,
+          "inactive_weighted": 29.0,
+          "prevalence": 0.010661764705882353
+        },
+        "best_iteration": 32,
+        "feature_count": 28,
+        "variant": "tabular",
+        "scope": "pilot",
+        "constant_train_prior_brier": 0.010548204414649338
+      },
+      "tfidf": {
+        "roc_auc": 0.5361319340329851,
+        "pr_auc_repeat": 0.01246071768176785,
+        "pr_auc_inactive": 0.9902901206529581,
+        "brier": 0.010547254379498822,
+        "recall_top20": 0.2021553325901152,
+        "precision_top20": 1.0,
+        "lift_top20": 1.0107766629505759,
+        "captured": 544.0,
+        "selected": 544.0,
+        "n": 259,
+        "inactive_weighted": 2691.0,
+        "prevalence": 0.9893382352941177,
+        "repeat_top20": {
+          "recall_top20": 0.2413793103448276,
+          "precision_top20": 0.012867647058823529,
+          "lift_top20": 1.206896551724138,
+          "captured": 7.0,
+          "selected": 544.0,
+          "n": 259,
+          "inactive_weighted": 29.0,
+          "prevalence": 0.010661764705882353
+        },
+        "best_iteration": 1,
+        "feature_count": 60,
+        "variant": "tfidf",
+        "scope": "pilot",
+        "constant_train_prior_brier": 0.010548204414649338
+      },
+      "bert": {
+        "roc_auc": 0.5236881559220405,
+        "pr_auc_repeat": 0.012245300746642152,
+        "pr_auc_inactive": 0.989780506677916,
+        "brier": 0.010547022128756214,
+        "recall_top20": 0.2021553325901152,
+        "precision_top20": 1.0,
+        "lift_top20": 1.0107766629505759,
+        "captured": 544.0,
+        "selected": 544.0,
+        "n": 259,
+        "inactive_weighted": 2691.0,
+        "prevalence": 0.9893382352941177,
+        "repeat_top20": {
+          "recall_top20": 0.2413793103448276,
+          "precision_top20": 0.012867647058823529,
+          "lift_top20": 1.206896551724138,
+          "captured": 7.0,
+          "selected": 544.0,
+          "n": 259,
+          "inactive_weighted": 29.0,
+          "prevalence": 0.010661764705882353
+        },
+        "best_iteration": 0,
+        "feature_count": 60,
+        "variant": "bert",
+        "scope": "pilot",
+        "constant_train_prior_brier": 0.010548204414649338
+      },
+      "llm": {
+        "roc_auc": 0.4500000000000013,
+        "pr_auc_repeat": 0.010384618876128578,
+        "pr_auc_inactive": 0.9872402227000006,
+        "brier": 0.01056337109387347,
+        "recall_top20": 0.19881085098476403,
+        "precision_top20": 0.9834558823529411,
+        "lift_top20": 0.99405425492382,
+        "captured": 535.0,
+        "selected": 544.0,
+        "n": 259,
+        "inactive_weighted": 2691.0,
+        "prevalence": 0.9893382352941177,
+        "repeat_top20": {
+          "recall_top20": 0.1724137931034483,
+          "precision_top20": 0.009191176470588236,
+          "lift_top20": 0.8620689655172414,
+          "captured": 5.0,
+          "selected": 544.0,
+          "n": 259,
+          "inactive_weighted": 29.0,
+          "prevalence": 0.010661764705882353
+        },
+        "best_iteration": 15,
+        "feature_count": 36,
+        "variant": "llm",
+        "scope": "pilot",
+        "constant_train_prior_brier": 0.010548204414649338
+      }
+    },
+    "comparison": {
+      "tfidf": {
+        "metric": "repeat_average_precision",
+        "n_bootstrap": 300,
+        "difference": 0.001438393777705261,
+        "ci95": [
+          -0.00939432220107578,
+          0.011385031851219803
+        ]
+      },
+      "bert": {
+        "metric": "repeat_average_precision",
+        "n_bootstrap": 300,
+        "difference": 0.0012229768425795623,
+        "ci95": [
+          -0.008020490000678041,
+          0.009962135283518938
+        ]
+      },
+      "llm": {
+        "metric": "repeat_average_precision",
+        "n_bootstrap": 300,
+        "difference": -0.0006377050279340116,
+        "ci95": [
+          -0.004813669347223486,
+          0.004025249574550355
+        ]
+      }
+    },
+    "runtime_seconds": 1.55,
+    "llm": {
+      "rating_agreement": {
+        "high_rating_n": 502,
+        "high_rating_positive": 405,
+        "low_rating_n": 134,
+        "low_rating_positive": 2,
+        "note": "Star rating is a weak proxy; no human-annotated complaint ground truth."
+      },
+      "model": "Qwen2.5-0.5B-Instruct Q4_K_M via llama.cpp",
+      "codes": [
+        "positive",
+        "delivery",
+        "quality",
+        "wrong_or_missing_item",
+        "service_or_refund",
+        "other_negative",
+        "neutral_or_mixed",
+        "unclear"
+      ],
+      "inferred_rows": 685,
+      "successful_outputs": 685,
+      "counts_by_issue": {
+        "positive": 420,
+        "delivery": 69,
+        "quality": 5,
+        "wrong_or_missing_item": 21,
+        "service_or_refund": 41,
+        "other_negative": 47,
+        "neutral_or_mixed": 82,
+        "unclear": 0
+      },
+      "sampling": "All repeaters with pre-cutoff written review; simple random sample of inactive reviewers per split; inverse-probability fitting and evaluation weights."
     }
   },
-  "elapsed_seconds": 38.95
+  "note": "Historical non-purchase proxy, not permanent churn. Public cases anonymized, no original IDs or review text.",
+  "case_count": 12,
+  "llm_audit": {
+    "scope": "40 written-review pilot test cases, stratified by rating (16 low, 8 middle, 16 high); nonrepresentative diagnostic",
+    "annotator": "Single assistant semantic annotation, not independent human-expert ground truth; reviewed text before matching predictions",
+    "categories": [
+      "positive",
+      "delivery",
+      "quality",
+      "wrong_or_missing_item",
+      "service_or_refund",
+      "other_negative",
+      "neutral_or_mixed",
+      "unclear"
+    ],
+    "manual_labels": [
+      0,
+      2,
+      3,
+      0,
+      1,
+      3,
+      3,
+      3,
+      2,
+      6,
+      3,
+      3,
+      2,
+      0,
+      0,
+      0,
+      1,
+      2,
+      4,
+      5,
+      0,
+      1,
+      0,
+      7,
+      0,
+      3,
+      1,
+      7,
+      0,
+      0,
+      4,
+      0,
+      1,
+      3,
+      0,
+      3,
+      3,
+      2,
+      0,
+      2
+    ],
+    "predicted_labels": [
+      0,
+      0,
+      3,
+      6,
+      4,
+      5,
+      6,
+      6,
+      0,
+      0,
+      5,
+      4,
+      4,
+      0,
+      6,
+      0,
+      1,
+      3,
+      6,
+      4,
+      0,
+      1,
+      0,
+      6,
+      0,
+      4,
+      0,
+      6,
+      0,
+      0,
+      5,
+      0,
+      0,
+      4,
+      0,
+      3,
+      6,
+      2,
+      0,
+      5
+    ],
+    "category_accuracy": 0.4,
+    "category_macro_f1": 0.24043198181129216,
+    "actionable_complaint_llm": {
+      "accuracy": 0.8,
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1": 0.8
+    },
+    "actionable_complaint_rating_le_3": {
+      "accuracy": 0.8,
+      "precision": 0.8333333333333334,
+      "recall": 0.8333333333333334,
+      "f1": 0.8333333333333334
+    },
+    "limitations": "Mixed reviews may contain several issues; dominant issue subjective. Rating-balanced sample, no confidence in population accuracy. Not used to tune or train final model."
+  },
+  "reproducibility": {
+    "dataset_zip_sha256": "967e41e04fc306fe604e2a693f488995a8b41e5047418f8a5c8e4abd6deca784",
+    "e5_onnx_sha256": "f80102d3f2a1229f387d3c81909990d8945513e347b0eab049f7de3c6f98c193",
+    "qwen_gguf_sha256": "74a4da8c9fdbcd15bd1f6d01d621410d31c6fc00986f5eb687824e7b93d7a9db",
+    "embedding_seconds": 150.58,
+    "llm_inference_seconds": 116.2,
+    "runtime_description": "Local CPU wall time; not analyst time savings. 13,273 review embeddings, 685 classified reviews."
+  }
 }

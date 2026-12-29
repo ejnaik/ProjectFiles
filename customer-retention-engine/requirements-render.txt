@@ -1,12 +1,10 @@
-# The browser UI and native XGBoost TreeSHAP avoid Streamlit and SHAP runtime overhead.
+# Free Render runtime: 7 tiny fitted tree models, precomputed review features.
 numpy==2.3.5
-pandas==2.2.3
 scikit-learn==1.8.0
-joblib==1.5.3
 pydantic==2.13.4
 fastapi==0.141.1
 uvicorn==0.52.1
 httpx==0.28.1
-xgboost==3.5.0
-langchain-core==1.9.6
-faiss-cpu==1.16.1
+xgboost==2.1.4
+langchain-core==0.3.40
+faiss-cpu==1.10.0
