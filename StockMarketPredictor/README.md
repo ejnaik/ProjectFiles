@@ -12,6 +12,25 @@ FinIntel combines a trained financial topic classifier, next-session research fo
 
 Hosted on Render's free plan in local (deterministic) mode. The first request may take longer after inactivity. This is an unauthenticated portfolio demo; use sample or non-sensitive data only.
 
+## Forecast public stocks with Yahoo Finance
+
+Open the **[Forecasting Dashboard](https://finintel-ai-qsdh.onrender.com/forecasts)**, choose **Yahoo Finance · daily history**, enter a ticker (e.g. `AAPL`, `MSFT`, `NVDA`, `RELIANCE.NS`, `TCS.NS`, `INFY.NS`), select 1, 3 or 5 years, and click **Analyze**. The default lookback is 3 years; the optional cutoff date is interpreted as midnight UTC. Only trading sessions strictly before that UTC date are eligible; the current UTC day's bar is never used.
+
+- The app requests retrospective, adjusted daily OHLCV from Yahoo Finance via yfinance on demand. The displayed close and forecast interval use the listing's currency where the provider supplies it. See returned session dates, data retrieval time, source link and stale-data warnings.
+- Daily returns, lagged momentum, volatility, trading range, volume and gaps feed the existing XGBoost model. A zero-return benchmark is evaluated alongside it with three expanding time-series folds. Model selection uses folds 1–2; fold 3 remains the selection holdout. The final forecast is recalibrated with prior labels. The baseline is allowed to win.
+- This is price-only forecasting, not current-news-driven prediction or a live exchange feed. Retrospective adjusted prices can reflect subsequent corporate actions, so the evaluation is not a strictly point-in-time reconstruction. No trading recommendations or guaranteed confidence coverage.
+- Download the walk-forward predictions as CSV. Select **Original datasets · benchmark** to reproduce the bundled AAPL 2015–2017 and synthetic DEMO examples; Yahoo results are never substituted with those datasets or mixed into their storage.
+- Forecast requests are serialized on the free instance; successful snapshots are cached in memory (up to eight, 15-minute cache buckets). A provider failure, invalid symbol or insufficient history returns an explicit error. No paid provider account is required, but availability and permissions are not guaranteed.
+- In the Research Assistant, with external sources enabled, enter `Forecast AAPL` or `Forecast RELIANCE.NS using 3 years`. These explicit commands work in local mode; with OpenAI configured, the LangChain agent also has a dedicated `external_forecast` tool for natural-language questions. It uses the same retrospective source and methodology, with source citations.
+
+API: `POST /market/forecast`
+
+```json
+{"ticker":"RELIANCE.NS","years":3}
+```
+
+Optional `as_of` must include a timezone. Results include source and freshness metadata, forecast, risk, validation metrics, chart and out-of-time predictions. Tests use mocked provider-shaped observations; they do not establish uninterrupted provider availability.
+
 ## Quick start (Python 3.12 recommended)
 
 PowerShell:
@@ -74,7 +93,7 @@ Download the **simulated panel** in the chat sidebar or `web/sample_financial_pa
 For a real-company study, configure SEC and FRED then ask:
 > Estimate the association between liabilities/assets and ROA across rate regimes using AAPL, MSFT, GOOGL and META over eight years; use a 3% Fed funds threshold. Report sample selection, coefficients, robust errors and caveats.
 
-The tool joins annual issuer financial records by fiscal period with monthly FEDFUNDS from a cutoff vintage, uses liabilities/assets and net income/ending assets, and fits an exploratory OLS interaction with issuer fixed effects and HC3 standard errors. It is not a causal study, lacks firm-clustered inference and does not represent all listed companies. SEC facts are USD US-GAAP and annual only, so use uploaded statements for unsupported issuers/markets, missing obligations or different definitions. Source cutoffs have day precision, not exact intraday release timestamps. Yahoo data may have subsequent corporate-action adjustments and is never mixed into original point-in-time forecasting. The new uploads feature does not retrain the existing forecaster.
+The tool joins annual issuer financial records by fiscal period with monthly FEDFUNDS from a cutoff vintage, uses liabilities/assets and net income/ending assets, and fits an exploratory OLS interaction with issuer fixed effects and HC3 standard errors. It is not a causal study, lacks firm-clustered inference and does not represent all listed companies. SEC facts are USD US-GAAP and annual only, so use uploaded statements for unsupported issuers/markets, missing obligations or different definitions. Source cutoffs have day precision, not exact intraday release timestamps. Yahoo data may have subsequent corporate-action adjustments and is never mixed into original point-in-time forecasting. The uploads feature does not retrain the existing forecaster; the separate Yahoo Finance forecast route fits on eligible public market history.
 
 ### Research API
 - `POST /research/workspaces`: create an opaque workspace token.
@@ -164,7 +183,8 @@ The optional connector requires network/data-provider access and is not a verifi
 | POST | /nlp/classify | Topic + separate sentiment classification |
 | GET | /nlp/metrics | Trained classifier evaluation |
 | GET | /forecasts | Analytics dashboard |
-| POST | /predict | Research analysis and forecast |
+| POST | /predict | Original dataset research analysis and forecast |
+| POST | /market/forecast | On-demand Yahoo daily history analysis and validation |
 | GET | /chart/{ticker} | Forecast chart |
 | GET | /backtest/{ticker} | Walk-forward results |
 | GET | /symbols | Available datasets |

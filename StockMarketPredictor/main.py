@@ -16,6 +16,7 @@ from nlp_router import classify
 from research_agent import research_events
 import research_uploads as uploads
 from research_sources import provider_status
+from market_forecast import market_analysis
 app=FastAPI(title="FinIntel AI",version="4.0.0",description="Multi-source financial intelligence, private document research and quantitative analytics.")
 app.mount("/static",StaticFiles(directory=ROOT/"web"),name="static")
 class Request(BaseModel):
@@ -33,6 +34,16 @@ def available(): return symbols()
 def predict(req:Request):
     try: return analyze(req.ticker,req.dataset,req.as_of,req.query)
     except ValueError as e: raise HTTPException(400,str(e))
+class MarketForecastRequest(BaseModel):
+    ticker:str=Field(min_length=1,max_length=18)
+    years:Literal[1,3,5]=3
+    as_of:str|None=Field(default=None,max_length=40)
+
+@app.post("/market/forecast")
+def predict_market(req:MarketForecastRequest):
+    try: return market_analysis(req.ticker,req.years,req.as_of)
+    except ValueError as e: raise HTTPException(400,str(e))
+
 @app.get("/chart/{ticker}")
 def get_chart(ticker:str,dataset:str|None=None,as_of:str|None=None):
     try:
