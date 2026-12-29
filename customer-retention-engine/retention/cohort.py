@@ -52,5 +52,6 @@ class Cohort:
 
     def evidence_cases(self):
         with self.lock:
-            rows=self.conn.execute("SELECT summary,risk FROM cases WHERE evidence=1 ORDER BY id").fetchall()
-        return [json.loads(x)|{"inactivity_probability":r} for x,r in rows]
+            rows=self.conn.execute("SELECT summary,risk,vector FROM cases WHERE evidence=1 ORDER BY id").fetchall()
+        # BASE[1] is days_since_last_order; available in the fitted tabular vector.
+        return [json.loads(x)|{"inactivity_probability":r,"recency_days":float(np.frombuffer(v,dtype="<f4")[1])} for x,r,v in rows]

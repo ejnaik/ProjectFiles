@@ -7,10 +7,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 250,
       "specialist_limit": 40,
       "scenario": "pessimistic",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -23,36 +26,73 @@
           }
         },
         "scenario_multiplier": 0.5,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 13,
+      "below_roi_floor_customers": 914,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 125,
+        "spend_brl": 250.0,
+        "simulated_net_brl": -200.51,
+        "simulated_roi": -0.802059,
+        "simulated_incremental_repeats": 1.25,
+        "action_counts": {
+          "standard_review": 125
+        },
+        "policy_counts": {
+          "P01": 104,
+          "P04": 21
+        },
+        "value_segments": {
+          "low": 45,
+          "medium": 34,
+          "high": 46
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 13,
+        "spend_brl": 26.0,
+        "simulated_net_brl": 11.13,
+        "simulated_roi": 0.427964,
+        "simulated_incremental_repeats": 0.13,
+        "action_counts": {
+          "standard_review": 13
+        },
+        "policy_counts": {
+          "P01": 5,
+          "P04": 8
+        },
+        "value_segments": {
+          "high": 13
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
       "mip_gap": 0.0,
       "optimized": {
-        "customers": 35,
-        "spend_brl": 190.0,
-        "simulated_net_brl": 50.35,
-        "simulated_incremental_repeats": 0.875,
+        "customers": 13,
+        "spend_brl": 62.0,
+        "simulated_net_brl": 22.31,
+        "simulated_roi": 0.359828,
+        "simulated_incremental_repeats": 0.287,
         "action_counts": {
-          "specialist_review": 30,
-          "standard_review": 5
+          "specialist_review": 9,
+          "standard_review": 4
         },
         "policy_counts": {
-          "P04": 19,
-          "P01": 16
-        }
-      },
-      "greedy": {
-        "customers": 35,
-        "spend_brl": 70.0,
-        "simulated_net_brl": 24.33,
-        "simulated_incremental_repeats": 0.35,
-        "action_counts": {
-          "standard_review": 35
+          "P01": 5,
+          "P04": 8
         },
-        "policy_counts": {
-          "P01": 16,
-          "P04": 19
-        }
+        "value_segments": {
+          "high": 13
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -65,7 +105,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     },
     {
       "simulation_only": true,
@@ -73,10 +113,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 500,
       "specialist_limit": 40,
       "scenario": "pessimistic",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -89,36 +132,74 @@
           }
         },
         "scenario_multiplier": 0.5,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 13,
+      "below_roi_floor_customers": 914,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 250,
+        "spend_brl": 500.0,
+        "simulated_net_brl": -400.59,
+        "simulated_roi": -0.801183,
+        "simulated_incremental_repeats": 2.5,
+        "action_counts": {
+          "standard_review": 250
+        },
+        "policy_counts": {
+          "P01": 174,
+          "P04": 73,
+          "P03": 3
+        },
+        "value_segments": {
+          "low": 90,
+          "medium": 78,
+          "high": 82
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 13,
+        "spend_brl": 26.0,
+        "simulated_net_brl": 11.13,
+        "simulated_roi": 0.427964,
+        "simulated_incremental_repeats": 0.13,
+        "action_counts": {
+          "standard_review": 13
+        },
+        "policy_counts": {
+          "P01": 5,
+          "P04": 8
+        },
+        "value_segments": {
+          "high": 13
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
       "mip_gap": 0.0,
       "optimized": {
-        "customers": 35,
-        "spend_brl": 190.0,
-        "simulated_net_brl": 50.35,
-        "simulated_incremental_repeats": 0.875,
+        "customers": 13,
+        "spend_brl": 62.0,
+        "simulated_net_brl": 22.31,
+        "simulated_roi": 0.359828,
+        "simulated_incremental_repeats": 0.287,
         "action_counts": {
-          "specialist_review": 30,
-          "standard_review": 5
+          "specialist_review": 9,
+          "standard_review": 4
         },
         "policy_counts": {
-          "P04": 19,
-          "P01": 16
-        }
-      },
-      "greedy": {
-        "customers": 35,
-        "spend_brl": 70.0,
-        "simulated_net_brl": 24.33,
-        "simulated_incremental_repeats": 0.35,
-        "action_counts": {
-          "standard_review": 35
+          "P01": 5,
+          "P04": 8
         },
-        "policy_counts": {
-          "P01": 16,
-          "P04": 19
-        }
+        "value_segments": {
+          "high": 13
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -131,7 +212,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     },
     {
       "simulation_only": true,
@@ -139,10 +220,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 1000,
       "specialist_limit": 40,
       "scenario": "pessimistic",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -155,36 +239,74 @@
           }
         },
         "scenario_multiplier": 0.5,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 13,
+      "below_roi_floor_customers": 914,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 500,
+        "spend_brl": 1000.0,
+        "simulated_net_brl": -797.05,
+        "simulated_roi": -0.797054,
+        "simulated_incremental_repeats": 5.0,
+        "action_counts": {
+          "standard_review": 500
+        },
+        "policy_counts": {
+          "P01": 233,
+          "P04": 262,
+          "P03": 5
+        },
+        "value_segments": {
+          "low": 171,
+          "medium": 167,
+          "high": 162
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 13,
+        "spend_brl": 26.0,
+        "simulated_net_brl": 11.13,
+        "simulated_roi": 0.427964,
+        "simulated_incremental_repeats": 0.13,
+        "action_counts": {
+          "standard_review": 13
+        },
+        "policy_counts": {
+          "P01": 5,
+          "P04": 8
+        },
+        "value_segments": {
+          "high": 13
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
       "mip_gap": 0.0,
       "optimized": {
-        "customers": 35,
-        "spend_brl": 190.0,
-        "simulated_net_brl": 50.35,
-        "simulated_incremental_repeats": 0.875,
+        "customers": 13,
+        "spend_brl": 62.0,
+        "simulated_net_brl": 22.31,
+        "simulated_roi": 0.359828,
+        "simulated_incremental_repeats": 0.287,
         "action_counts": {
-          "specialist_review": 30,
-          "standard_review": 5
+          "specialist_review": 9,
+          "standard_review": 4
         },
         "policy_counts": {
-          "P04": 19,
-          "P01": 16
-        }
-      },
-      "greedy": {
-        "customers": 35,
-        "spend_brl": 70.0,
-        "simulated_net_brl": 24.33,
-        "simulated_incremental_repeats": 0.35,
-        "action_counts": {
-          "standard_review": 35
+          "P01": 5,
+          "P04": 8
         },
-        "policy_counts": {
-          "P01": 16,
-          "P04": 19
-        }
+        "value_segments": {
+          "high": 13
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -197,7 +319,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     },
     {
       "simulation_only": true,
@@ -205,10 +327,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 250,
       "specialist_limit": 40,
       "scenario": "base",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -221,14 +346,59 @@
           }
         },
         "scenario_multiplier": 1.0,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 51,
+      "below_roi_floor_customers": 876,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 125,
+        "spend_brl": 250.0,
+        "simulated_net_brl": -151.03,
+        "simulated_roi": -0.604118,
+        "simulated_incremental_repeats": 2.5,
+        "action_counts": {
+          "standard_review": 125
+        },
+        "policy_counts": {
+          "P01": 104,
+          "P04": 21
+        },
+        "value_segments": {
+          "low": 45,
+          "medium": 34,
+          "high": 46
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 51,
+        "spend_brl": 102.0,
+        "simulated_net_brl": 97.49,
+        "simulated_roi": 0.955781,
+        "simulated_incremental_repeats": 1.02,
+        "action_counts": {
+          "standard_review": 51
+        },
+        "policy_counts": {
+          "P01": 24,
+          "P04": 27
+        },
+        "value_segments": {
+          "high": 51
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
-      "mip_gap": 0.0005846230531837525,
+      "mip_gap": 0.0006316639906208507,
       "optimized": {
         "customers": 49,
         "spend_brl": 250.0,
-        "simulated_net_brl": 337.92,
+        "simulated_net_brl": 234.57,
+        "simulated_roi": 0.938272,
         "simulated_incremental_repeats": 2.31,
         "action_counts": {
           "specialist_review": 38,
@@ -237,21 +407,12 @@
         "policy_counts": {
           "P04": 27,
           "P01": 22
-        }
-      },
-      "greedy": {
-        "customers": 110,
-        "spend_brl": 220.0,
-        "simulated_net_brl": 169.83,
-        "simulated_incremental_repeats": 2.2,
-        "action_counts": {
-          "standard_review": 110
         },
-        "policy_counts": {
-          "P01": 43,
-          "P04": 65,
-          "P03": 2
-        }
+        "value_segments": {
+          "high": 49
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -264,7 +425,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     },
     {
       "simulation_only": true,
@@ -272,10 +433,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 500,
       "specialist_limit": 40,
       "scenario": "base",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -288,38 +452,74 @@
           }
         },
         "scenario_multiplier": 1.0,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 51,
+      "below_roi_floor_customers": 876,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 250,
+        "spend_brl": 500.0,
+        "simulated_net_brl": -301.18,
+        "simulated_roi": -0.602366,
+        "simulated_incremental_repeats": 5.0,
+        "action_counts": {
+          "standard_review": 250
+        },
+        "policy_counts": {
+          "P01": 174,
+          "P04": 73,
+          "P03": 3
+        },
+        "value_segments": {
+          "low": 90,
+          "medium": 78,
+          "high": 82
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 51,
+        "spend_brl": 102.0,
+        "simulated_net_brl": 97.49,
+        "simulated_roi": 0.955781,
+        "simulated_incremental_repeats": 1.02,
+        "action_counts": {
+          "standard_review": 51
+        },
+        "policy_counts": {
+          "P01": 24,
+          "P04": 27
+        },
+        "value_segments": {
+          "high": 51
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
       "mip_gap": 0.0,
       "optimized": {
-        "customers": 110,
-        "spend_brl": 380.0,
-        "simulated_net_brl": 372.48,
-        "simulated_incremental_repeats": 3.6,
+        "customers": 51,
+        "spend_brl": 262.0,
+        "simulated_net_brl": 237.24,
+        "simulated_roi": 0.90551,
+        "simulated_incremental_repeats": 2.42,
         "action_counts": {
           "specialist_review": 40,
-          "standard_review": 70
+          "standard_review": 11
         },
         "policy_counts": {
-          "P04": 65,
-          "P01": 43,
-          "P03": 2
-        }
-      },
-      "greedy": {
-        "customers": 110,
-        "spend_brl": 220.0,
-        "simulated_net_brl": 169.83,
-        "simulated_incremental_repeats": 2.2,
-        "action_counts": {
-          "standard_review": 110
+          "P04": 27,
+          "P01": 24
         },
-        "policy_counts": {
-          "P01": 43,
-          "P04": 65,
-          "P03": 2
-        }
+        "value_segments": {
+          "high": 51
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -332,7 +532,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     },
     {
       "simulation_only": true,
@@ -340,10 +540,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 1000,
       "specialist_limit": 40,
       "scenario": "base",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -356,38 +559,74 @@
           }
         },
         "scenario_multiplier": 1.0,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 51,
+      "below_roi_floor_customers": 876,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 500,
+        "spend_brl": 1000.0,
+        "simulated_net_brl": -594.11,
+        "simulated_roi": -0.594108,
+        "simulated_incremental_repeats": 10.0,
+        "action_counts": {
+          "standard_review": 500
+        },
+        "policy_counts": {
+          "P01": 233,
+          "P04": 262,
+          "P03": 5
+        },
+        "value_segments": {
+          "low": 171,
+          "medium": 167,
+          "high": 162
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 51,
+        "spend_brl": 102.0,
+        "simulated_net_brl": 97.49,
+        "simulated_roi": 0.955781,
+        "simulated_incremental_repeats": 1.02,
+        "action_counts": {
+          "standard_review": 51
+        },
+        "policy_counts": {
+          "P01": 24,
+          "P04": 27
+        },
+        "value_segments": {
+          "high": 51
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
       "mip_gap": 0.0,
       "optimized": {
-        "customers": 110,
-        "spend_brl": 380.0,
-        "simulated_net_brl": 372.48,
-        "simulated_incremental_repeats": 3.6,
+        "customers": 51,
+        "spend_brl": 262.0,
+        "simulated_net_brl": 237.24,
+        "simulated_roi": 0.90551,
+        "simulated_incremental_repeats": 2.42,
         "action_counts": {
           "specialist_review": 40,
-          "standard_review": 70
+          "standard_review": 11
         },
         "policy_counts": {
-          "P04": 65,
-          "P01": 43,
-          "P03": 2
-        }
-      },
-      "greedy": {
-        "customers": 110,
-        "spend_brl": 220.0,
-        "simulated_net_brl": 169.83,
-        "simulated_incremental_repeats": 2.2,
-        "action_counts": {
-          "standard_review": 110
+          "P04": 27,
+          "P01": 24
         },
-        "policy_counts": {
-          "P01": 43,
-          "P04": 65,
-          "P03": 2
-        }
+        "value_segments": {
+          "high": 51
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -400,7 +639,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     },
     {
       "simulation_only": true,
@@ -408,10 +647,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 250,
       "specialist_limit": 40,
       "scenario": "optimistic",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -424,37 +666,74 @@
           }
         },
         "scenario_multiplier": 1.5,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 98,
+      "below_roi_floor_customers": 829,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 125,
+        "spend_brl": 250.0,
+        "simulated_net_brl": -101.54,
+        "simulated_roi": -0.406177,
+        "simulated_incremental_repeats": 3.75,
+        "action_counts": {
+          "standard_review": 125
+        },
+        "policy_counts": {
+          "P01": 104,
+          "P04": 21
+        },
+        "value_segments": {
+          "low": 45,
+          "medium": 34,
+          "high": 46
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 98,
+        "spend_brl": 196.0,
+        "simulated_net_brl": 238.57,
+        "simulated_roi": 1.217173,
+        "simulated_incremental_repeats": 2.94,
+        "action_counts": {
+          "standard_review": 98
+        },
+        "policy_counts": {
+          "P01": 39,
+          "P04": 57,
+          "P03": 2
+        },
+        "value_segments": {
+          "high": 98
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
-      "mip_gap": 0.0004141136263269676,
+      "mip_gap": 0.0008262081715964829,
       "optimized": {
         "customers": 49,
         "spend_brl": 250.0,
-        "simulated_net_brl": 631.92,
+        "simulated_net_brl": 476.68,
+        "simulated_roi": 1.906721,
         "simulated_incremental_repeats": 3.465,
         "action_counts": {
           "specialist_review": 38,
           "standard_review": 11
         },
         "policy_counts": {
-          "P04": 26,
-          "P01": 23
-        }
-      },
-      "greedy": {
-        "customers": 125,
-        "spend_brl": 250.0,
-        "simulated_net_brl": 377.77,
-        "simulated_incremental_repeats": 3.75,
-        "action_counts": {
-          "standard_review": 125
+          "P04": 27,
+          "P01": 22
         },
-        "policy_counts": {
-          "P01": 46,
-          "P04": 77,
-          "P03": 2
-        }
+        "value_segments": {
+          "high": 49
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -467,7 +746,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     },
     {
       "simulation_only": true,
@@ -475,10 +754,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 500,
       "specialist_limit": 40,
       "scenario": "optimistic",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -491,38 +773,76 @@
           }
         },
         "scenario_multiplier": 1.5,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 98,
+      "below_roi_floor_customers": 829,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 250,
+        "spend_brl": 500.0,
+        "simulated_net_brl": -201.77,
+        "simulated_roi": -0.403548,
+        "simulated_incremental_repeats": 7.5,
+        "action_counts": {
+          "standard_review": 250
+        },
+        "policy_counts": {
+          "P01": 174,
+          "P04": 73,
+          "P03": 3
+        },
+        "value_segments": {
+          "low": 90,
+          "medium": 78,
+          "high": 82
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 98,
+        "spend_brl": 196.0,
+        "simulated_net_brl": 238.57,
+        "simulated_roi": 1.217173,
+        "simulated_incremental_repeats": 2.94,
+        "action_counts": {
+          "standard_review": 98
+        },
+        "policy_counts": {
+          "P01": 39,
+          "P04": 57,
+          "P03": 2
+        },
+        "value_segments": {
+          "high": 98
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
       "mip_gap": 0.0,
       "optimized": {
-        "customers": 170,
-        "spend_brl": 500.0,
-        "simulated_net_brl": 782.22,
-        "simulated_incremental_repeats": 7.2,
+        "customers": 98,
+        "spend_brl": 356.0,
+        "simulated_net_brl": 528.2,
+        "simulated_roi": 1.483699,
+        "simulated_incremental_repeats": 5.04,
         "action_counts": {
           "specialist_review": 40,
-          "standard_review": 130
+          "standard_review": 58
         },
         "policy_counts": {
-          "P04": 107,
-          "P01": 61,
+          "P04": 57,
+          "P01": 39,
           "P03": 2
-        }
-      },
-      "greedy": {
-        "customers": 212,
-        "spend_brl": 424.0,
-        "simulated_net_brl": 403.86,
-        "simulated_incremental_repeats": 6.36,
-        "action_counts": {
-          "standard_review": 212
         },
-        "policy_counts": {
-          "P01": 80,
-          "P04": 130,
-          "P03": 2
-        }
+        "value_segments": {
+          "high": 98
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -535,7 +855,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     },
     {
       "simulation_only": true,
@@ -543,10 +863,13 @@
       "cohort_scope": "full_historical",
       "population": 6756,
       "eligible_customers": 927,
+      "priority_eligible_customers": 927,
+      "focus": "all",
       "budget_brl": 1000,
       "specialist_limit": 40,
       "scenario": "optimistic",
       "margin_rate": 0.3,
+      "baseline_label": "Risk-only standard review",
       "assumptions": {
         "costs_and_uplift": {
           "standard_review": {
@@ -559,38 +882,76 @@
           }
         },
         "scenario_multiplier": 1.5,
-        "basket_proxy_cap_brl": 1000
+        "conditional_spend_cap_brl": 1000,
+        "rfm_value": "average payment per order \u00d7 (1 + 0.5 \u00d7 min(frequency \u2212 1, 4)) \u00d7 (1 \u2212 0.25 \u00d7 recency/lookback_days), capped at BRL 1,000"
+      },
+      "roi_eligible_customers": 98,
+      "below_roi_floor_customers": 829,
+      "min_roi": 0.2,
+      "risk_only": {
+        "customers": 500,
+        "spend_brl": 1000.0,
+        "simulated_net_brl": -391.16,
+        "simulated_roi": -0.391162,
+        "simulated_incremental_repeats": 15.0,
+        "action_counts": {
+          "standard_review": 500
+        },
+        "policy_counts": {
+          "P01": 233,
+          "P04": 262,
+          "P03": 5
+        },
+        "value_segments": {
+          "low": 171,
+          "medium": 167,
+          "high": 162
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
+      },
+      "greedy": {
+        "customers": 98,
+        "spend_brl": 196.0,
+        "simulated_net_brl": 238.57,
+        "simulated_roi": 1.217173,
+        "simulated_incremental_repeats": 2.94,
+        "action_counts": {
+          "standard_review": 98
+        },
+        "policy_counts": {
+          "P01": 39,
+          "P04": 57,
+          "P03": 2
+        },
+        "value_segments": {
+          "high": 98
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "solver_status": "Optimal / within solver tolerance",
       "mip_gap": 0.0,
       "optimized": {
-        "customers": 212,
-        "spend_brl": 584.0,
-        "simulated_net_brl": 787.85,
-        "simulated_incremental_repeats": 8.46,
+        "customers": 98,
+        "spend_brl": 356.0,
+        "simulated_net_brl": 528.2,
+        "simulated_roi": 1.483699,
+        "simulated_incremental_repeats": 5.04,
         "action_counts": {
           "specialist_review": 40,
-          "standard_review": 172
+          "standard_review": 58
         },
         "policy_counts": {
-          "P04": 130,
-          "P01": 80,
+          "P04": 57,
+          "P01": 39,
           "P03": 2
-        }
-      },
-      "greedy": {
-        "customers": 212,
-        "spend_brl": 424.0,
-        "simulated_net_brl": 403.86,
-        "simulated_incremental_repeats": 6.36,
-        "action_counts": {
-          "standard_review": 212
         },
-        "policy_counts": {
-          "P01": 80,
-          "P04": 130,
-          "P03": 2
-        }
+        "value_segments": {
+          "high": 98
+        },
+        "frequent_customers": 0,
+        "recent_customers": 0
       },
       "experiment_design": {
         "baseline_repeat_rate": 0.009029011249259922,
@@ -603,7 +964,7 @@
         "allocation": "1:1 customer-level randomization; intention-to-treat",
         "warning": "Planning approximation only; re-estimate baseline in eligible consenting population. No actual experiment or uplift estimate."
       },
-      "warning": "Illustrative internal-review allocation; costs, margins and incremental repeat effects are assumptions, not causal estimates. No offers, outreach or refunds executed."
+      "warning": "Illustrative discretionary internal-review allocation; costs, margins, RFM future-value proxy and incremental repeat effects are assumptions. Not actual ROI or causal estimates. Normal support remains available regardless of value. No offers, outreach or refunds executed."
     }
   ]
 }

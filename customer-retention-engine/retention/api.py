@@ -12,7 +12,7 @@ from .campaign import optimize
 async def lifespan(app):
     get_service();yield
 
-app=FastAPI(title="Olist Retention Intelligence",version="3.0.0",lifespan=lifespan,
+app=FastAPI(title="Olist Retention Intelligence",version="3.1.0",lifespan=lifespan,
     description="Historical order-inactivity modeling, measured text ablations, native TreeSHAP and policy-grounded advisory plans.")
 class ScoreRequest(BaseModel):
     customer_id:str=Field(pattern=r"^OL-[0-9]{3,4}$")
@@ -26,10 +26,10 @@ def root():
     # /dashboard also provides an independent entry URL for old cached tabs.
     return FileResponse(ROOT/"web"/"index.html",media_type="text/html",headers={
         "Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",
-        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"retention-v4"})
+        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"retention-v5"})
 @app.get("/health")
 def health():
-    s=get_service();return {"status":"ok","dataset":"Olist","version":"3.0.0","models":list(s.bundles),"cases":s.cohort.count,"featured_cases":len(s.cases),"cohort_scope":s.cohort.scope}
+    s=get_service();return {"status":"ok","dataset":"Olist","version":"3.1.0","models":list(s.bundles),"cases":s.cohort.count,"featured_cases":len(s.cases),"cohort_scope":s.cohort.scope}
 @app.get("/metrics")
 def metrics():return get_service().metrics
 @app.get("/customers")
@@ -55,6 +55,8 @@ class CampaignRequest(BaseModel):
     specialist_limit:int=Field(default=40,ge=0,le=6756)
     scenario:Literal["pessimistic","base","optimistic"]="base"
     margin_rate:float=Field(default=.3,ge=.05,le=.8,allow_inf_nan=False)
+    min_roi:float=Field(default=.2,ge=0,le=5,allow_inf_nan=False)
+    focus:Literal["all","active_or_frequent","active_and_frequent"]="all"
 
 @app.get("/cohort")
 def cohort(search:str=Query("",max_length=12),offset:int=Query(0,ge=0,le=6756),
@@ -70,8 +72,12 @@ def horizon_benchmark():
 def campaign(req:CampaignRequest):
     s=get_service()
     base_rate=1-s.metrics["full"]["metrics"]["tabular"]["prevalence"]
-    return optimize(s.cohort,s.agent,req.budget_brl,req.specialist_limit,req.scenario,req.margin_rate,base_rate)
+    return optimize(s.cohort,s.agent,req.budget_brl,req.specialist_limit,req.scenario,req.margin_rate,base_rate,req.min_roi,req.focus)
 
 @app.get("/research/campaign-benchmark")
 def campaign_benchmark():
     return json.loads((ROOT/"artifacts"/"demo"/"campaign_benchmark.json").read_text())
+
+@app.get("/research/rfm-portfolio")
+def rfm_portfolio():
+    return json.loads((ROOT/"artifacts"/"demo"/"rfm_portfolio.json").read_text())

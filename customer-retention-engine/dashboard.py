@@ -49,8 +49,10 @@ with campaign:
     slots=st.number_input("Specialist slots",min_value=0,max_value=6756,value=40)
     margin=st.slider("Assumed contribution margin",.05,.8,.3)
     scenario=st.selectbox("Scenario",["base","pessimistic","optimistic"])
+    roi=st.slider("Minimum simulated ROI ratio",0.,5.,.2)
+    focus=st.selectbox("Customer priority",["all","active_or_frequent","active_and_frequent"])
     if st.button("Optimize capacity"):
-        r=optimize(engine.cohort,engine.agent,budget,slots,scenario,margin,1-m["prevalence"])
+        r=optimize(engine.cohort,engine.agent,budget,slots,scenario,margin,1-m["prevalence"],roi,focus)
         st.write(r["solver_status"])
-        st.dataframe(pd.DataFrame([{"method":"MILP",**r["optimized"]},{"method":"Greedy",**r["greedy"]}]))
+        st.dataframe(pd.DataFrame([{"method":"MILP",**r["optimized"]},{"method":"Greedy",**r["greedy"]},{"method":"Risk-only",**r["risk_only"]}]))
         st.json(r["experiment_design"])

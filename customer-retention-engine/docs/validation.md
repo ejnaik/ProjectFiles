@@ -18,3 +18,7 @@ Dashboard browser regression: `scripts/check_web_layout.py` verifies real elemen
 The extended suite verifies all 6,756 fitted tabular predictions in a single batch, sampled SHAP additivity, SQLite search/pagination and literal wildcard handling, matched horizon metrics, a known small MILP optimum, API input validation, budget and workforce constraints, and policy safeguards. The default simulated campaign is tested against the greedy baseline. The browser regression script additionally exercises a non-featured ID, the horizon table and optimizer while retaining the previous separate SHAP/review section geometry checks.
 
 The full-cohort database is generated locally; public package tests transparently skip the full-population-only checks when the archive is absent. Aggregate study and sensitivity results remain accessible without the archive.
+
+## ROI-aware extension
+
+The additional checks validate increasing RFM value with recency/frequency at equal average basket value, per-action ROI screening, the 27 aggregate 180-day portfolio scenarios, budget feasibility, recent-and-frequent priority constraints, API minimum-ROI bounds, and absence of individual selections in the published aggregate. The local suite passes 25 tests; browser regression covers 31 prior responsive combinations and the priority/portfolio dashboard. Simulated ROI values are not observed treatment outcomes.

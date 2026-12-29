@@ -53,9 +53,9 @@ class TestEngine(unittest.TestCase):
                 response=c.get(path)
                 self.assertEqual(response.status_code,200)
                 self.assertIn('no-store',response.headers['cache-control'])
-                self.assertEqual(response.headers['x-olist-ui-revision'],'retention-v4')
+                self.assertEqual(response.headers['x-olist-ui-revision'],'retention-v5')
                 self.assertIn('id="reviewSection"',response.text)
-                self.assertIn('name="olist-ui-revision" content="retention-v4"',response.text)
+                self.assertIn('name="olist-ui-revision" content="retention-v5"',response.text)
     def test_metrics_arithmetic(self):
         m=self.s.metrics["full"]["metrics"]["tabular"]
         self.assertAlmostEqual(m["recall_top20"],m["captured"]/m["inactive_weighted"])

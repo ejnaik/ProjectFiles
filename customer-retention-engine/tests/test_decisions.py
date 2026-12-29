@@ -5,7 +5,7 @@ import xgboost as xgb
 from fastapi.testclient import TestClient
 from retention.api import app
 from retention.service import Engine
-from retention.campaign import solve, experiment_design, candidates
+from retention.campaign import solve, experiment_design, candidates,value_proxy
 
 class DecisionTests(unittest.TestCase):
     @classmethod
@@ -59,6 +59,31 @@ class DecisionTests(unittest.TestCase):
         self.assertLessEqual(r["optimized"]["spend_brl"],7)
         self.assertEqual(solve(o,0,0)["optimized"]["customers"],0)
 
+    def test_rfm_value_and_roi_floor(self):
+        self.assertGreater(value_proxy(200,2,20,180),value_proxy(100,1,20,180))
+        self.assertGreater(value_proxy(100,1,5,180),value_proxy(100,1,120,180))
+        option={"id":"a","policy":"P01","action":"standard_review","cost_brl":2.,"net_brl":.1,"assumed_incremental_repeat":.02}
+        r=solve([option],100,0,min_roi=.2)
+        self.assertEqual(r["optimized"]["customers"],0)
+        self.assertEqual(r["below_roi_floor_customers"],1)
+        self.assertEqual(r["risk_only"]["customers"],1)
+        self.assertIsNone(r["optimized"]["simulated_roi"])
+
+    def test_portfolio_aggregates(self):
+        import json
+        a=json.loads((self.s.root/"artifacts/demo/rfm_portfolio.json").read_text())
+        self.assertEqual(a["profile"]["population"],40304)
+        self.assertEqual(len(a["results"]),27)
+        self.assertFalse(any("selected" in r for r in a["results"]))
+        for r in a["results"]:
+            o=r["optimized"]
+            self.assertLessEqual(o["spend_brl"],r["budget_brl"])
+            if o["customers"]:
+                self.assertGreaterEqual(o["simulated_roi"],r["min_roi"]-.00001)
+            if r["focus"]=="active_and_frequent":
+                self.assertEqual(o["frequent_customers"],o["customers"])
+                self.assertEqual(o["recent_customers"],o["customers"])
+
     def test_api_and_campaign(self):
         with TestClient(app) as c:
             self.assertEqual(c.get("/health").json()["cases"],self.s.cohort.count)
@@ -74,6 +99,9 @@ class DecisionTests(unittest.TestCase):
             self.assertLessEqual(r["optimized"]["spend_brl"],500)
             self.assertLessEqual(r["optimized"]["action_counts"].get("specialist_review",0),40)
             self.assertGreaterEqual(r["optimized"]["simulated_net_brl"],r["greedy"]["simulated_net_brl"])
+            if r["optimized"]["customers"]:self.assertGreaterEqual(r["optimized"]["simulated_roi"],.2)
+            self.assertEqual(c.post("/campaign/optimize",json={"min_roi":-1}).status_code,422)
+            self.assertEqual(c.get("/research/rfm-portfolio").status_code,200)
             self.assertTrue(all(x["policy"] in {"P01","P02","P03","P04"} for x in r["selected"]))
             self.assertEqual(len({x["customer_id"] for x in r["selected"]}),len(r["selected"]))
             self.assertEqual(r["experiment_design"]["total"],2*r["experiment_design"]["per_arm"])

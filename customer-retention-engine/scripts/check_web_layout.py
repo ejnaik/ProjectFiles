@@ -70,9 +70,9 @@ def run(url, chromium=None, screenshots=None):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         response=page.goto(url, wait_until="domcontentloaded", timeout=90000)
-        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v4'
+        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v5'
         assert 'no-store' in response.headers.get('cache-control','')
-        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v4'
+        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v5'
         page.locator("#caseSelect option").filter(has_text="OL-005").wait_for(state="attached")
         page.select_option("#caseSelect", "OL-005")  # Support/refund case in the reported screenshot.
         verified = 0
@@ -131,6 +131,9 @@ def run(url, chromium=None, screenshots=None):
         page.click("#optimizeBtn");page.locator("#campaignResult table").wait_for(timeout=30000)
         assert "MILP allocation" in page.locator("#campaignResult").inner_text()
         page.wait_for_function("document.querySelectorAll('#campaignBenchmark tr').length===9")
+        page.wait_for_function("document.querySelectorAll('#rfmRows tr').length===4")
+        page.select_option('#rfmBudget','1000')
+        assert 'Recent and frequent MILP' in page.locator('#rfmRows').inner_text()
         assert "No offers, outreach" in page.locator("#campaignResult").inner_text()
         assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+1")
         assert not errors, errors
