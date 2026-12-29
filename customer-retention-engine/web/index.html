@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Olist Retention Intelligence</title>
-<meta name="olist-ui-revision" content="retention-v8">
+<meta name="olist-ui-revision" content="retention-v9">
 <style>
 :root{--ink:#172b3a;--muted:#627684;--nav:#152d38;--teal:#007e72;--teal-light:#e1f3ef;--blue:#356d95;--line:#e0e7e9;--canvas:#f3f6f6;--red:#b95343;--amber:#ac741e}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;color:var(--ink);background:var(--canvas);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}a{color:var(--teal);text-decoration:none}a:hover{text-decoration:underline}button,select{font:inherit}button{cursor:pointer}button:disabled{opacity:.5;cursor:not-allowed}aside{position:fixed;inset:0 auto 0 0;width:220px;background:var(--nav);color:#e8f3f3;padding:26px 20px;display:flex;flex-direction:column;gap:30px}.brand{display:flex;gap:11px;align-items:center;font-size:16px;font-weight:760;line-height:1.2}.mark{width:35px;height:35px;display:grid;place-items:center;border-radius:11px;background:#33b7a2;color:#103b37;font-weight:900;font-size:22px}.subbrand{color:#8bb5b7;font-size:11px;font-weight:500;margin-top:4px;letter-spacing:.05em}nav{display:grid;gap:6px}nav a{display:block;padding:10px 12px;color:#c2d4d9;border-radius:8px;font-weight:550}nav a:hover{background:#294452;color:white;text-decoration:none}nav a:first-child{background:#28504f;color:white}aside .small{margin-top:auto;color:#adc6c9;font-size:12px;line-height:1.7}.small a{color:#b9f0df}main{margin-left:220px;max-width:1500px;padding:28px 34px 42px}.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:20px}.eyebrow{font-size:11px;color:var(--teal);text-transform:uppercase;font-weight:800;letter-spacing:.12em}h1{font-size:32px;letter-spacing:-.045em;line-height:1.12;margin:5px 0 7px}h2{font-size:20px;letter-spacing:-.025em;margin:0 0 12px}h3{font-size:15px;margin:0 0 9px}.muted{color:var(--muted)}.tag{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:750;border-radius:999px;padding:5px 10px;background:#e7eeef;color:#385960;white-space:nowrap}.tag.green{background:var(--teal-light);color:#006a5e}.dot{width:7px;height:7px;border-radius:50%;background:#149b75}.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}.card{background:white;border:1px solid var(--line);border-radius:13px;padding:18px;box-shadow:0 3px 8px #122d3410;min-width:0}.metric-label{color:var(--muted);font-size:12px;font-weight:600}.metric{font-size:29px;letter-spacing:-.05em;font-weight:800;line-height:1.3;white-space:nowrap}.metric-note{font-size:11px;color:var(--muted)}.notice{background:#fff7e5;border:1px solid #f1dfb7;border-left:4px solid #c28b31;border-radius:10px;padding:13px 16px;font-size:13px;margin:0 0 22px;color:#71501c}.layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:16px}.section{margin:24px 0}.section-header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}.section-header h2{margin:0}.tabs{display:flex;gap:6px;padding:3px;background:#edf2f2;border-radius:8px}.tab{border:0;background:transparent;color:#536b75;padding:7px 11px;font-weight:650;border-radius:6px}.tab.active{background:white;box-shadow:0 1px 3px #182c3315;color:var(--teal)}table{width:100%;border-collapse:collapse;table-layout:auto;font-size:12px}th{font-size:11px;color:var(--muted);text-align:left;border-bottom:1px solid var(--line);padding:9px 7px;white-space:nowrap}td{padding:11px 7px;border-bottom:1px solid #edf0f1;font-variant-numeric:tabular-nums}.number{text-align:right}.table-wrap{overflow-x:auto}.chartrow{display:grid;grid-template-columns:90px 1fr 45px;align-items:center;gap:9px;margin:13px 0;font-size:12px}.track{height:10px;background:#eef3f3;border-radius:20px;overflow:hidden}.fill{height:10px;background:var(--blue);border-radius:20px}.fill.base{background:var(--teal)}.compare{font-size:12px;margin-top:10px;color:var(--muted)}.cases{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:16px;align-items:start}.form label{display:block;font-weight:680;margin:12px 0 6px}.form select{width:100%;padding:11px;border-radius:8px;border:1px solid #cddcde;background:#fdfefe;color:var(--ink)}.casefacts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}.fact{padding:10px;border-radius:8px;background:#f4f7f7}.fact dt{font-size:11px;color:var(--muted)}.fact dd{margin:4px 0 0;font-weight:720;overflow-wrap:anywhere}.btn{border:none;padding:11px 16px;border-radius:8px;background:var(--teal);color:white;font-weight:730;width:100%;margin-top:14px}.btn:hover{background:#006b60}.btn.secondary{border:1px solid #a6c7c3;color:var(--teal);background:white}.btn.secondary:hover{background:#e9f5f3}.riskgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:10px 0 15px}.riskgrid>div{background:#f3f7f7;border-radius:9px;padding:12px}.riskgrid .metric{font-size:23px}.shap-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) 67px;align-items:center;gap:10px;margin:10px 0;font-size:12px}.shap-row>span{min-width:0;overflow-wrap:anywhere}.shap-row>strong{white-space:nowrap;font-variant-numeric:tabular-nums}.bartrack{position:relative;height:14px;background:#f2f5f5;border-radius:4px}.bartrack:after{content:"";position:absolute;left:50%;height:100%;width:1px;background:#b3c4c7}.shapbar{height:12px;position:absolute;top:1px;border-radius:3px}.legend{display:flex;flex-wrap:wrap;gap:7px 12px;font-size:11px;margin:10px 0}.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}.plan{margin-top:16px;padding:14px;border:1px solid #d5e5e1;background:#f3faf7;border-radius:10px}.plan p{font-size:13px;margin:8px 0}.rule{display:grid;grid-template-columns:minmax(0,90px) minmax(0,1fr);gap:8px;font-size:12px;line-height:1.8}.rule>span{min-width:0;overflow-wrap:anywhere}.rule b{color:#335760}.foot{font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding:15px 0;margin-top:25px}.error{color:#b4423b;font-weight:650}.skeleton{min-height:80px;display:grid;place-items:center;text-align:center;color:var(--muted)}@media(max-width:1050px){aside{width:180px}main{margin-left:180px;padding:23px}.cards{grid-template-columns:repeat(2,1fr)}.layout,.cases{grid-template-columns:1fr}}@media(max-width:700px){aside{position:static;width:auto;padding:15px;height:auto;gap:10px}.brand{font-size:15px}nav{display:flex;overflow:auto;gap:2px}nav a{padding:7px 9px;white-space:nowrap;font-size:12px}aside .small{display:none}main{margin:0;padding:17px}.topbar{display:block}.topbar .tag{margin-top:7px}h1{font-size:27px}.metric{font-size:24px}.card{padding:14px}.section-header{align-items:flex-start;flex-wrap:wrap}.riskgrid{grid-template-columns:1fr}.shap-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 54px;gap:7px}.casefacts{grid-template-columns:1fr 1fr}}
@@ -38,13 +38,8 @@
 #cohortRows button{margin:0;width:auto;padding:7px 12px;font-size:12px}
 #horizonStudy,#cohortExplorer,#campaign{position:relative;display:flow-root;isolation:isolate;min-width:0}
 #campaignResult,#horizonResults,#historySection{overflow-wrap:anywhere;min-width:0}
-.review-controls{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 12px}
-.review-controls .btn{width:auto;max-width:100%;margin:0;white-space:normal}
-#savedDraft p{margin:8px 0;font-size:13px}
-#savedDraft{margin-top:12px;padding:14px;border:1px solid var(--line);border-radius:10px;background:#fafcfc}
-#savedDraft h3{margin:0 0 6px}
 #llmAvailability{min-height:18px;overflow-wrap:anywhere}
-@media(max-width:600px){.review-controls .btn{width:100%}}
+
 #historySection{display:flow-root;position:relative;isolation:isolate}
 
 @media(max-width:600px){.explorer-controls,.campaign-controls{align-items:stretch}.explorer-controls>div,.campaign-controls>div{flex-basis:45%}.explorer-controls button,.campaign-controls button{width:100%}}
@@ -67,17 +62,13 @@
 <div class="explorer-controls"><div><label for="cohortSearch">Customer ID</label><input id="cohortSearch" placeholder="e.g. OL-1234" maxlength="12"></div><div><label for="cohortSort">Sort by</label><select id="cohortSort"><option value="risk">Highest inactivity score</option><option value="low_risk">Lowest inactivity score</option><option value="id">Customer ID</option></select></div><label class="filter-check"><input type="checkbox" id="evidenceOnly">Service evidence only</label><button class="btn" id="cohortApply">Search</button></div>
 <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Risk</th><th>Rating</th><th>Evidence</th><th>Action</th></tr></thead><tbody id="cohortRows"></tbody></table></div><div class="pager"><button class="btn secondary" id="cohortPrev">Previous</button><span id="cohortCount" aria-live="polite">Loading…</span><button class="btn secondary" id="cohortNext">Next</button></div></div></section>
 <section class="section" id="case"><div class="section-header"><h2>Explore a customer snapshot</h2><span class="tag">Anonymized historical cases</span></div>
-<div class="cases"><div class="card form"><h3>Case selection</h3><p class="muted" style="font-size:12px">Choose a featured case or inspect one from the cohort above.</p><label for="caseSelect">Customer ID</label><select id="caseSelect" disabled><option>Loading…</option></select><label for="modelSelect">Scoring model</label><select id="modelSelect" disabled></select><dl class="casefacts" id="facts"></dl><button class="btn" id="scoreBtn" disabled>Analyze customer &amp; generate plan</button><div class="muted" style="font-size:11px;margin-top:9px">Original customer hashes and verbatim reviews are not exposed. Text representations were computed before deployment.</div></div>
+<div class="cases"><div class="card form"><h3>Case selection</h3><p class="muted" style="font-size:12px">Choose a featured case or inspect one from the cohort above. Changing the customer or model automatically runs a new analysis.</p><label for="caseSelect">Customer ID</label><select id="caseSelect" disabled><option>Loading…</option></select><label for="modelSelect">Scoring model</label><select id="modelSelect" disabled></select><dl class="casefacts" id="facts"></dl><button class="btn" id="scoreBtn" disabled>Analyze customer &amp; generate plan</button><div class="muted" style="font-size:11px;margin-top:9px">Original customer hashes and verbatim reviews are not exposed. Text representations were computed before deployment.</div></div>
 <div class="card risk-panel"><h3>Risk explanation</h3><div id="riskresult" aria-live="polite"><div class="skeleton">Select a case to inspect its prediction.</div></div></div></div>
 </section>
 <section class="section" id="reviewSection" aria-labelledby="reviewHeading">
 <div class="card review-card">
-<div class="review-header"><h2 id="reviewHeading">Retention review</h2><button class="btn secondary" id="planBtn" aria-controls="plan" disabled>Refresh review plan</button></div>
+<div class="review-header"><h2 id="reviewHeading">Retention review</h2><button class="btn secondary" id="planBtn" aria-controls="plan" disabled>Regenerate AI draft</button></div>
 <div id="plan" aria-live="polite" hidden></div>
-<section id="savedDraftPanel" style="margin-top:14px" aria-label="OpenAI demonstration">
-<div class="review-controls"><div><strong>OpenAI-assisted drafting</strong><div class="muted" style="font-size:12px">Previously generated example, separate from the selected customer.</div></div><button class="btn secondary" id="exampleBtn" aria-controls="savedDraft" aria-expanded="false">View saved OpenAI example</button></div>
-<div id="savedDraft" hidden><h3>Previously generated OpenAI example</h3><p><span class="tag">Recorded response · no new API call</span></p><p class="muted">Recorded 29 December 2026 · OL-001 · Full tabular model · P06 Positive-feedback acknowledgement. This example does not change when you select another customer.</p><div class="rule"><b>OpenAI draft</b><span>Acknowledge the positive feedback if consent for contact is verified. No assumptions about dissatisfaction should be made, and monetary incentives are not permitted.</span><b>Explanation</b><span>The policy allows for acknowledging positive feedback only if we have permission to contact the customer. We should not assume any dissatisfaction based on the feedback, and we cannot offer any monetary incentives. The evidence suggests a positive sentiment, but we must be cautious and adhere strictly to the guidelines.</span></div><p class="muted">Historical live API test; unverified draft for human review, not evidence of treatment effects. No contact or offer authorized.</p></div>
-</section>
 <p id="llmAvailability" role="status" aria-live="polite" class="muted" style="font-size:12px;margin:10px 0 0">Select a customer and analyze to run the complete workflow automatically.</p>
 
 </div>
@@ -96,7 +87,7 @@
 <footer class="foot">Ejisaya Naik · Research portfolio · <a href="/docs">FastAPI documentation</a></footer>
 </main>
 <script>
-const $=id=>document.getElementById(id);let metrics,cases,current='full';let lastScore=null,requestVersion=0;let planBusy=false;
+const $=id=>document.getElementById(id);let metrics,cases,current='full';let lastScore=null,requestVersion=0;let planBusy=false,selectionTimer=null;
 const names={tabular:'Tabular',tfidf:'TF-IDF + XGB',bert:'E5 + XGB',llm:'LLM + XGB'};
 const modelName=k=>{const [scope,type]=k.split('_');return (scope==='pilot'?'Pilot · ':'Full · ')+names[type]};
 const f=(v,n=3)=>Number(v).toFixed(n);const pct=(x,n=2)=>f(x*100,n)+'%';const brl=v=>'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});const fmt=v=>Number(v).toLocaleString('en-US');
@@ -111,7 +102,7 @@ $('barcontext').textContent='Random-ranking reference: '+pct(1-b.prevalence,3)+'
 $('comparisonnote').textContent=scope==='full'?'The tabular, TF-IDF and multilingual encoder benchmarks use the same dates and test customers.':'All four variants share the same reviewed customers and inverse-probability weights. A small pilot is not evidence of production lift.'}
 function selected(){return cases.find(c=>c.id===$('caseSelect').value)}
 function clearPlan(){const panel=$('plan');panel.replaceChildren();panel.hidden=true;draftMessage('Select a customer and analyze to run the complete workflow automatically.');}
-function resetScore(){requestVersion++;lastScore=null;planBusy=false;$('scoreBtn').disabled=false;syncReviewButtons();clearPlan();$('riskresult').innerHTML='<div class="skeleton">Analyze the selected customer to view the score and retention plan.</div>';}
+function resetScore(){clearTimeout(selectionTimer);selectionTimer=null;requestVersion++;lastScore=null;planBusy=false;$('scoreBtn').disabled=false;syncReviewButtons();clearPlan();$('riskresult').innerHTML='<div class="skeleton">Analyze the selected customer to view the score and retention plan.</div>';}
 function populateCase(){resetScore();const c=selected();if(!c)return;
 const opts=c.available_models;$('modelSelect').innerHTML=opts.map(k=>'<option value="'+k+'">'+modelName(k)+'</option>').join('');$('modelSelect').value='full_tabular';
 const rows=[['Snapshot cutoff',c.cutoff],['Orders in 30 days',c.orders],['Total payments',c.total_payment===null?'Not available':brl(c.total_payment)],['Review rating',c.review_score===null?'Not available':f(c.review_score,1)+' / 5'],['Late / overdue',c.late_delivered+' / '+c.overdue_open],['LLM-suggested issue',c.review_issue?c.review_issue.replaceAll('_',' '):'Not in pilot'],['Repeat observed after cutoff',c.observed_repeat?'Yes':'No'],['Contact consent','Unknown']];
@@ -122,45 +113,57 @@ function syncReviewButtons(){
 }
 function draftMessage(message,error=false){$('llmAvailability').textContent=message;$('llmAvailability').classList.toggle('error',error);}
 function renderScore(r){let max=Math.max(.0001,...r.drivers.map(d=>Math.abs(d.contribution)));$('riskresult').innerHTML='<div class="riskgrid"><div><div class="metric-label">Inactivity probability</div><div class="metric">'+pct(r.inactivity_probability)+'</div></div><div><div class="metric-label">Repeat probability</div><div class="metric">'+pct(r.repeat_probability)+'</div></div><div><div class="metric-label">Risk percentile</div><div class="metric">'+f(r.risk_percentile,1)+'</div></div></div><p class="muted" style="font-size:12px">'+escapeHtml(r.scope)+' · percentile relative to matched historical holdout</p><h3>Top risk drivers — SHAP</h3><div class="legend"><span><i style="background:#b95343"></i>Increases inactivity log-odds</span><span><i style="background:#007e72"></i>Decreases inactivity log-odds</span></div>'+r.drivers.map(d=>{let v=d.contribution,w=Math.abs(v)/max*49;return '<div class="shap-row"><span>'+escapeHtml(d.feature)+'</span><div class="bartrack"><div class="shapbar" style="background:'+(v>=0?'#b95343':'#007e72')+';left:'+(v>=0?50:50-w)+'%;width:'+w+'%"></div></div><strong class="number">'+(v>=0?'+':'')+f(v,4)+'</strong></div>'}).join('')+'<div class="compare">Contributions explain the model, not causality. '+escapeHtml(r.decision_note)+'</div>';}
-function renderPlan(p){
+function renderPlan(p,context){
+ if(p.case_id!==context.customer_id||p.model!==context.model)throw new Error('Plan does not match the selected customer and model.');
  $('plan').hidden=false;
- $('plan').innerHTML='<div class="plan"><span class="tag green">Human review only</span><h3 style="margin-top:12px">'+escapeHtml(p.policy_id)+' · '+escapeHtml(p.policy_title)+'</h3><p>'+escapeHtml(p.recommended_action)+'</p><div class="rule"><b>Evidence</b><span>'+escapeHtml(p.issue.replaceAll('_',' '))+'</span><b>Policy</b><span>'+escapeHtml(p.policy_text)+'</span><b>Consent</b><span>Unknown — no outreach authorized</span><b>Draft</b><span>'+escapeHtml(p.draft_message||'No message')+'</span><b>Method</b><span>'+escapeHtml(p.draft_mode)+'</span>'+(p.unverified_llm_draft?'<b>OpenAI draft</b><span>'+escapeHtml(p.unverified_llm_draft)+'</span><b>Explanation</b><span>'+escapeHtml(p.openai_explanation)+'</span>':'')+'</div><p class="muted">'+escapeHtml(p.evidence_warning)+' '+escapeHtml(p.disclaimer)+'</p></div>';
+ $('plan').innerHTML='<div class="plan"><span class="tag green">Human review only</span><span class="tag" style="margin-left:6px" id="planIdentity">'+escapeHtml(p.case_id)+' · '+escapeHtml(modelName(p.model))+'</span><h3 style="margin-top:12px">'+escapeHtml(p.policy_id)+' · '+escapeHtml(p.policy_title)+'</h3><p>'+escapeHtml(p.recommended_action)+'</p><div class="rule"><b>Evidence</b><span>'+escapeHtml(p.issue.replaceAll('_',' '))+'</span><b>Policy</b><span>'+escapeHtml(p.policy_text)+'</span><b>Consent</b><span>Unknown — no outreach authorized</span><b>Draft</b><span>'+escapeHtml(p.draft_message||'No message')+'</span><b>Method</b><span>'+escapeHtml(p.draft_mode)+'</span>'+(p.unverified_llm_draft?'<b>OpenAI draft</b><span>'+escapeHtml(p.unverified_llm_draft)+'</span><b>Explanation</b><span>'+escapeHtml(p.openai_explanation)+'</span>':'')+'</div><p class="muted">'+escapeHtml(p.evidence_warning)+' '+escapeHtml(p.disclaimer)+'</p></div>';
  const statuses={
-  generated:'Live OpenAI draft generated for this customer and model. Human review required.',
-  cached:'Reused a previously generated OpenAI draft for this exact customer and model — no new API call.',
+  generated:'Live OpenAI draft generated for '+p.case_id+'. Human review required.',
+  cached:'Saved AI draft for '+p.case_id+' and this model. Regenerate AI draft makes a new OpenAI request.',
   not_configured:'OpenAI drafting is unavailable. The complete canonical policy plan is shown.',
   not_featured:'Live AI drafting is limited to the featured examples. The canonical policy plan is shown.',
-  limit:'Demo API budget or retry limit reached. The canonical policy plan is shown.',
-  cooldown:'A draft was recently attempted. The canonical policy plan is shown; you can refresh later.',
-  busy:'OpenAI drafting is busy. The canonical policy plan is shown; you can refresh later.',
+  limit:'API request limit reached. The selected customer’s canonical policy plan is shown.',
+  cooldown:'A previous OpenAI request failed recently. Regenerate after 30 seconds; the current canonical plan is shown.',
+  busy:'An AI request is in progress. The selected customer’s canonical plan is shown; try Regenerate in a moment.',
   unavailable:'OpenAI could not complete the draft. The canonical policy plan is shown.'
  };
  draftMessage(statuses[p.llm_status]||'Canonical policy plan generated. Human review required.');
 }
 async function calculate(){
- const v=++requestVersion;lastScore=null;planBusy=true;$('scoreBtn').disabled=true;syncReviewButtons();clearPlan();
+ clearTimeout(selectionTimer);selectionTimer=null;const context=request();const v=++requestVersion;lastScore=null;planBusy=true;$('scoreBtn').disabled=true;syncReviewButtons();clearPlan();
  $('riskresult').innerHTML='<div class="skeleton">Running XGBoost, TreeSHAP and policy retrieval…</div>';
  $('plan').hidden=false;$('plan').innerHTML='<div class="skeleton">Generating the policy-grounded review and AI explanation…</div>';
  draftMessage('Analyzing the selected customer. Live OpenAI drafting may take a few seconds…');
  try{
-  const result=await fetchJSON('/analyze',request());if(v!==requestVersion)return;
-  lastScore=result.score;renderScore(result.score);renderPlan(result.plan);refreshHistory();
+  const result=await fetchJSON('/analyze',context);if(v!==requestVersion)return;
+  if(result.score.case_id!==context.customer_id||result.score.model!==context.model)throw new Error('Score does not match the selected customer and model.');
+  renderPlan(result.plan,context);lastScore=result.score;renderScore(result.score);refreshHistory();
  }catch(e){if(v===requestVersion){$('riskresult').innerHTML='<p class="error">'+escapeHtml(e.message)+'</p>';clearPlan();draftMessage('Analysis could not complete. Please try again.',true);}}
  finally{if(v===requestVersion){planBusy=false;$('scoreBtn').disabled=false;syncReviewButtons();}}
 }
 async function plan(){
  if(!lastScore||planBusy)return;
- const v=requestVersion;planBusy=true;syncReviewButtons();$('scoreBtn').disabled=true;
- draftMessage('Refreshing policy and AI draft…');
+ const context=request(),v=requestVersion;planBusy=true;syncReviewButtons();$('scoreBtn').disabled=true;
+ $('plan').innerHTML='<div class="skeleton">Generating a fresh AI draft for '+escapeHtml(context.customer_id)+'…</div>';
+ draftMessage('Requesting a new OpenAI draft for '+context.customer_id+'…');
  try{
-  const p=await fetchJSON('/retention-plan',{...request(),use_openai:true});if(v!==requestVersion)return;
-  renderPlan(p);refreshHistory();
- }catch(e){if(v===requestVersion)draftMessage(e.message+' The previous plan remains visible.',true);}
+  const p=await fetchJSON('/retention-plan',{...context,use_openai:true,force_refresh:true});if(v!==requestVersion)return;
+  renderPlan(p,context);refreshHistory();
+ }catch(e){if(v===requestVersion){$('plan').innerHTML='<p class="error">'+escapeHtml(e.message)+'</p>';draftMessage('Fresh generation failed. Please try again.',true);}}
  finally{if(v===requestVersion){planBusy=false;$('scoreBtn').disabled=false;syncReviewButtons();}}
 }
 
 (async()=>{try{[metrics,cases]=await Promise.all([fetchJSON('/metrics'),fetchJSON('/customers')]);const m=metrics.full.metrics.tabular,co=metrics.cohort,all=Object.values(co.splits).reduce((a,x)=>a+x.n,0);$('kpis').innerHTML=[['Source orders',fmt(co.source_counts.orders),'Olist, actual historical transactions'],['Evaluated customers',fmt(all),'One cutoff per person'],['Inactivity recall@20%',pct(m.recall_top20),'Tabular holdout · fixed budget'],['Repeat purchase AP',pct(m.pr_auc_repeat,3),'Minority-event discrimination']].map(([l,v,n])=>'<div class="card"><div class="metric-label">'+l+'</div><div class="metric">'+v+'</div><div class="metric-note">'+n+'</div></div>').join('');$('notice').innerHTML='<strong>Research finding:</strong> only '+pct(1-m.prevalence)+' of holdout customers returned within 90 days. High apparent inactivity scores do not imply useful discrimination. No demonstrated reliable text-feature uplift or retention treatment effect.';showBench('full');$('caseSelect').innerHTML=cases.map(c=>'<option>'+c.id+'</option>').join('');$('caseSelect').disabled=false;$('modelSelect').disabled=false;$('scoreBtn').disabled=false;populateCase();}catch(e){$('notice').textContent='Service unavailable: '+e.message}})();
-$('fullTab').onclick=()=>showBench('full');$('pilotTab').onclick=()=>showBench('pilot');$('caseSelect').onchange=populateCase;$('modelSelect').onchange=resetScore;$('scoreBtn').onclick=calculate;$('planBtn').onclick=plan;$('exampleBtn').onclick=()=>{const shown=$('savedDraft').hidden;$('savedDraft').hidden=!shown;$('exampleBtn').setAttribute('aria-expanded',String(shown));$('exampleBtn').textContent=shown?'Hide saved OpenAI example':'View saved OpenAI example';};
+// Auto-run changes after a brief debounce. Rapid selections immediately clear
+// old content, and the request-version guard rejects late responses.
+function scheduleAnalysis(){
+ clearTimeout(selectionTimer);
+ selectionTimer=setTimeout(()=>calculate(),250);
+}
+$('fullTab').onclick=()=>showBench('full');$('pilotTab').onclick=()=>showBench('pilot');
+$('caseSelect').onchange=()=>{populateCase();scheduleAnalysis();};
+$('modelSelect').onchange=()=>{resetScore();scheduleAnalysis();};
+$('scoreBtn').onclick=calculate;$('planBtn').onclick=plan;
 
 let cohortOffset=0,cohortTotal=0,cohortVersion=0;const pageSize=15;
 async function loadCohort(reset=false){
@@ -175,10 +178,11 @@ async function loadCohort(reset=false){
  }catch(e){if(v===cohortVersion)$('cohortCount').textContent=e.message}
 }
 async function inspectCase(id){
- try{const c=await fetchJSON('/customers/'+encodeURIComponent(id));if(!cases)return;
+ resetScore();const lookupVersion=requestVersion;
+ try{const c=await fetchJSON('/customers/'+encodeURIComponent(id));if(!cases||lookupVersion!==requestVersion)return;
  if(!cases.some(x=>x.id===id)){cases.push(c);const option=document.createElement('option');option.value=id;option.textContent=id;$('caseSelect').append(option)}
  $('caseSelect').value=id;populateCase();$('case').scrollIntoView({behavior:'smooth'});await calculate();
- }catch(e){$('cohortCount').textContent=e.message}
+ }catch(e){if(lookupVersion===requestVersion)$('cohortCount').textContent=e.message}
 }
 $('cohortApply').onclick=()=>loadCohort(true);$('cohortPrev').onclick=()=>{cohortOffset=Math.max(0,cohortOffset-pageSize);loadCohort()};
 $('cohortNext').onclick=()=>{if(cohortOffset+pageSize<cohortTotal){cohortOffset+=pageSize;loadCohort()}};

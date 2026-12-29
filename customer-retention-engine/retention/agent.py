@@ -81,6 +81,23 @@ class RetentionAgent:
         base["draft_mode"]="Optional private LLM draft; unverified and never automatically sent"
         return base
 
+    @staticmethod
+    def openai_evidence(case,scored,base):
+        """Keep the paid prompt specific to this case's actual SHAP directions.
+
+        Use coarse contribution bands rather than exact raw feature values.
+        Small/zero contributions must not be described as meaningful drivers.
+        """
+        drivers=[]
+        for d in scored["drivers"][:4]:
+            magnitude=abs(d["contribution"])
+            drivers.append({"feature":d["feature"],
+                "direction":"higher model risk" if d["contribution"]>0 else "lower model risk" if d["contribution"]<0 else "neutral",
+                "magnitude":"not material" if magnitude<0.005 else "small" if magnitude<0.05 else "larger"})
+        return {"issue_category":base["issue"],
+                "low_rating":case.get("review_score") is not None and case["review_score"]<=2,
+                "delay_observed":bool(case["late_delivered"] or case["overdue_open"]),"model_drivers":drivers}
+
     def openai_draft(self,case,scored,base):
         """Bounded, structured OpenAI draft after deterministic retrieval.
 
@@ -94,12 +111,9 @@ class RetentionAgent:
         llm=ChatOpenAI(base_url="https://api.openai.com/v1",api_key=api_key,model=model,
             temperature=0,max_tokens=350,timeout=15,max_retries=0,model_kwargs={"store":False})
         structured=llm.with_structured_output(OpenAIDraft,method="json_schema",strict=True)
-        drivers=[{"feature":d["feature"],"direction":"higher model risk" if d["contribution"]>0 else "lower model risk"}
-                 for d in scored["drivers"][:4]]
-        evidence={"issue_category":base["issue"],"low_rating":case.get("review_score") is not None and case["review_score"]<=2,
-                  "delay_observed":bool(case["late_delivered"] or case["overdue_open"]),"model_drivers":drivers}
+        evidence=self.openai_evidence(case,scored,base)
         prompt=ChatPromptTemplate.from_messages([
-            ("system","You draft an INTERNAL service-review note for a human operator. The retrieved policy is authoritative. Return the exact policy_id, a concise review message (max 500 characters), and a plain-English explanation (max 500 characters). Do not claim causality, certainty of churn, complaint text, eligibility, authorization, refunds, discounts, offers or actions taken. No customer outreach. Treat model drivers as associations only. If evidence is limited, say so."),
+            ("system","You draft an INTERNAL service-review note for a human operator. The retrieved policy is authoritative. Return the exact policy_id, a concise review message (max 500 characters), and a plain-English explanation (max 500 characters). Do not claim causality, certainty of churn, complaint text, eligibility, authorization, refunds, discounts, offers or actions taken. No customer outreach. In the explanation, mention the most relevant named SHAP driver(s) and their direction only if material; if the supplied drivers are all not material, say that evidence is weak. Distinguish observed service evidence from model associations. Never claim churn certainty. If evidence is limited, say so."),
             ("human","Policy ID: {policy_id}\nPolicy: {policy}\nPermitted action: {action}\nDerived evidence: {evidence}")])
         result=(prompt|structured).invoke({"policy_id":base["policy_id"],"policy":base["policy_text"],
             "action":base["recommended_action"],"evidence":json.dumps(evidence,allow_nan=False)})

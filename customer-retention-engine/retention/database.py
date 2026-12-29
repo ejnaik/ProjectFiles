@@ -68,7 +68,7 @@ draft_attempts=Table("openai_draft_attempts",metadata,
 Index("ix_openai_draft_cache",draft_attempts.c.cache_key,draft_attempts.c.id)
 DRAFT_TOTAL_LIMIT=100
 DRAFT_DAILY_LIMIT=24
-DRAFT_KEY_LIMIT=2
+DRAFT_KEY_LIMIT=6  # per UTC day, not a permanent per-customer cap
 DRAFT_CONCURRENT_LIMIT=2
 
 
@@ -166,12 +166,13 @@ class PostgresCohort:
             conn.execute(stmt.on_conflict_do_update(index_elements=["scope","customer_id","model","model_revision","policy_version"],
                 set_={"result":stmt.excluded.result,"policy_id":stmt.excluded.policy_id,"generated_at":func.now()}))
 
-    def reserve_draft(self,key):
+    def reserve_draft(self,key,force_refresh=False):
         """Atomically reuse a validated draft or reserve one bounded API call.
 
         The transaction lock spans workers and deployments, but is released
-        before network I/O. Failed/interrupted attempts still count. A stale
-        reservation is retryable after five minutes; no lifetime reset.
+        before network I/O. Normal analysis reuses a matching draft, whereas
+        an explicit regenerate request bypasses that cache. Failed attempts
+        count; a short failure cooldown and in-flight guard prevent duplicates.
         """
         t=draft_attempts
         with self.engine.begin() as conn:
@@ -180,11 +181,18 @@ class PostgresCohort:
             midnight=now.astimezone(timezone.utc).replace(hour=0,minute=0,second=0,microsecond=0)
             cached=conn.execute(select(t.c.result).where(t.c.cache_key==key,t.c.result.is_not(None))
                 .order_by(t.c.id.desc()).limit(1)).scalar_one_or_none()
-            if cached is not None:return "cached",cached
-            rows=conn.execute(select(t.c.attempted_at,t.c.finished_at).where(t.c.cache_key==key)
+            if cached is not None and not force_refresh:return "cached",cached
+            rows=conn.execute(select(t.c.attempted_at,t.c.finished_at,t.c.result).where(t.c.cache_key==key)
                 .order_by(t.c.id.desc())).mappings().all()
-            if len(rows)>=DRAFT_KEY_LIMIT:return "limit",None
-            if rows and rows[0]["attempted_at"]>now-timedelta(minutes=5):return "cooldown",None
+            if sum(r["attempted_at"]>=midnight for r in rows)>=DRAFT_KEY_LIMIT:return "limit",None
+            # Successful drafts can be regenerated immediately. Pending calls
+            # for this exact input cannot overlap; crashed calls age out.
+            if rows:
+                last=rows[0]
+                if last["finished_at"] is None and last["attempted_at"]>now-timedelta(minutes=2):
+                    return "busy",None
+                if last["finished_at"] is not None and last["result"] is None and last["finished_at"]>now-timedelta(seconds=30):
+                    return "cooldown",None
             def count(*where):
                 return conn.execute(select(func.count()).select_from(t).where(*where)).scalar_one()
             if count()>=DRAFT_TOTAL_LIMIT or count(t.c.attempted_at>=midnight)>=DRAFT_DAILY_LIMIT:

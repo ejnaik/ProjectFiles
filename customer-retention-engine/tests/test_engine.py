@@ -53,11 +53,13 @@ class TestEngine(unittest.TestCase):
                 response=c.get(path)
                 self.assertEqual(response.status_code,200)
                 self.assertIn('no-store',response.headers['cache-control'])
-                self.assertEqual(response.headers['x-olist-ui-revision'],'retention-v8')
+                self.assertEqual(response.headers['x-olist-ui-revision'],'retention-v9')
                 self.assertIn('id="reviewSection"',response.text)
                 self.assertNotIn('id="operatorToken"',response.text)
+                self.assertNotIn('id="savedDraftPanel"',response.text)
+                self.assertIn('Regenerate AI draft',response.text)
                 self.assertIn('/analyze',response.text)
-                self.assertIn('name="olist-ui-revision" content="retention-v8"',response.text)
+                self.assertIn('name="olist-ui-revision" content="retention-v9"',response.text)
     def test_metrics_arithmetic(self):
         m=self.s.metrics["full"]["metrics"]["tabular"]
         self.assertAlmostEqual(m["recall_top20"],m["captured"]/m["inactive_weighted"])

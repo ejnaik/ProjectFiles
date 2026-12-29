@@ -58,11 +58,12 @@ class Engine:
            "decision_note":"Research score only. Low minority-event discrimination; do not authorize outreach from score alone."}
         self.cohort.save_score(result,self.revisions[model]);return result
 
-    def plan(self,id,model,scored=None,use_openai=False):
+    def plan(self,id,model,scored=None,use_openai=False,force_refresh=False):
         c=self.case(id);scored=scored if scored is not None else self.score(id,model)
         base=self.agent.plan(c,scored)
         self.cohort.save_plan(id,model,self.revisions[model],base)
-        return self._draft(c,scored,base,model) if use_openai else base
+        result=self._draft(c,scored,base,model,force_refresh) if use_openai else base
+        return result|{"case_id":id,"model":model}
 
     def openai_configured(self):
         # No persistent ledger = no paid public requests. Fail closed even if
@@ -70,7 +71,7 @@ class Engine:
         return bool(os.getenv("OPENAI_API_KEY") and self.cohort.persistent
                     and hasattr(self.cohort,"reserve_draft"))
 
-    def _draft(self,c,scored,base,model):
+    def _draft(self,c,scored,base,model,force_refresh=False):
         def fallback(status):
             return base|{"llm_status":status,"draft_mode":"Canonical policy template (no new OpenAI draft)"}
         # Public users cannot send arbitrary prompts or trigger calls for the
@@ -81,13 +82,11 @@ class Engine:
         # Invalidate on input/model/policy/prompt changes. The digest, not
         # the source data, goes into the separate bounded cache ledger.
         key=hashlib.sha256(json.dumps({
-            "prompt_version":"openai-internal-v1","case":c["id"],"model":model,
+            "prompt_version":"openai-internal-v2","case":c["id"],"model":model,
             "revision":self.revisions[model],"provider":provider,"policy":base,
-            "low_rating":c.get("review_score") is not None and c["review_score"]<=2,
-            "delay":bool(c["late_delivered"] or c["overdue_open"]),
-            "drivers":[(d["feature"],d["contribution"]>0) for d in scored["drivers"][:4]]
+            "evidence":self.agent.openai_evidence(c,scored,base)
         },sort_keys=True).encode()).hexdigest()
-        try:status,value=self.cohort.reserve_draft(key)
+        try:status,value=self.cohort.reserve_draft(key,force_refresh=force_refresh)
         except Exception:return fallback("unavailable")
         if status=="cached":
             return base|value|{"llm_status":"cached","draft_mode":"Previously generated OpenAI draft — cached, human review required"}

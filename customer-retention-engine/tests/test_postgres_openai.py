@@ -37,7 +37,9 @@ class PostgresTests(unittest.TestCase):
         with patch.dict(os.environ,env),patch("langchain_openai.ChatOpenAI") as mock:
             def draft(prompt):
                 received.append(prompt.to_string())
-                return OpenAIDraft(policy_id="P04",message="Review service issue internally.",
+                is_positive="Policy ID: P06" in received[-1]
+                return OpenAIDraft(policy_id="P06" if is_positive else "P04",
+                    message="Positive feedback review." if is_positive else "Service issue draft "+str(len(received)),
                     explanation="Model evidence informs review, not causality.")
             mock.return_value.with_structured_output.return_value=RunnableLambda(draft)
             body={"customer_id":"OL-005","model":"full_bert"}
@@ -60,8 +62,27 @@ class PostgresTests(unittest.TestCase):
                     r=c.post(endpoint,json=payload).json()
                     p=r.get("plan",r)
                     self.assertEqual(p["llm_status"],"cached")
-                    self.assertEqual(p["unverified_llm_draft"],"Review service issue internally.")
+                    self.assertEqual(p["unverified_llm_draft"],"Service issue draft 1")
                 mock.assert_called_once()
+                # A different featured customer is independently analyzed and
+                # receives its own policy and newly returned draft (no global cache).
+                other=body|{"customer_id":"OL-001"}
+                p=c.post("/analyze",json=other).json()["plan"]
+                self.assertEqual((p["case_id"],p["model"],p["policy_id"],p["llm_status"]),("OL-001","full_bert","P06","generated"))
+                self.assertEqual(p["unverified_llm_draft"],"Positive feedback review.")
+                self.assertEqual(mock.call_count,2)
+                self.assertNotIn("OL-001",received[-1])
+                self.assertIn("magnitude",received[0])
+                # Explicit regeneration of the SAME customer performs multiple
+                # paid calls, updates only that key's cache, and returns identity.
+                for n in (3,4):
+                    p=c.post("/retention-plan",json=body|{"use_openai":True,"force_refresh":True}).json()
+                    self.assertEqual((p["case_id"],p["model"],p["llm_status"]),("OL-005","full_bert","generated"))
+                    self.assertEqual(p["unverified_llm_draft"],"Service issue draft "+str(n))
+                self.assertEqual(mock.call_count,4)
+                p=c.post("/analyze",json=body).json()["plan"]
+                self.assertEqual(p["llm_status"],"cached");self.assertEqual(p["unverified_llm_draft"],"Service issue draft 4")
+                self.assertEqual(c.post("/analyze",json=other).json()["plan"]["unverified_llm_draft"],"Positive feedback review.")
                 # Different model: invalid policy output must never replace the canonical decision.
                 mock.return_value.with_structured_output.return_value=RunnableLambda(lambda _:OpenAIDraft(policy_id="P99",message="Invalid",explanation="Invalid"))
                 bad=body|{"model":"full_tabular"}
@@ -69,16 +90,18 @@ class PostgresTests(unittest.TestCase):
                 self.assertEqual(p["llm_status"],"unavailable");self.assertNotIn("unverified_llm_draft",p)
                 self.assertEqual(p["policy_id"],"P04")
                 self.assertEqual(c.post("/analyze",json=bad).json()["plan"]["llm_status"],"cooldown")
-                self.assertEqual(mock.call_count,2)
+                self.assertEqual(mock.call_count,5)
                 # A persistent total cap prevents restart-based cost abuse.
-                with patch("retention.database.DRAFT_TOTAL_LIMIT",2):
+                with patch("retention.database.DRAFT_TOTAL_LIMIT",5):
                     self.assertEqual(c.post("/analyze",json=body|{"model":"full_tfidf"}).json()["plan"]["llm_status"],"limit")
                     self.assertEqual(c.post("/analyze",json=body).json()["plan"]["llm_status"],"cached")
-                with patch("retention.database.DRAFT_DAILY_LIMIT",2):
+                    p=c.post("/retention-plan",json=body|{"use_openai":True,"force_refresh":True}).json()
+                    self.assertEqual(p["llm_status"],"limit");self.assertNotIn("unverified_llm_draft",p)
+                with patch("retention.database.DRAFT_DAILY_LIMIT",5):
                     self.assertEqual(c.post("/analyze",json=body|{"model":"full_tfidf"}).json()["plan"]["llm_status"],"limit")
             with TestClient(app) as c:
                 self.assertEqual(c.post("/analyze",json=body).json()["plan"]["llm_status"],"cached")
-                self.assertEqual(mock.call_count,2)
+                self.assertEqual(mock.call_count,5)
             # Simultaneous requests reserve just one call for the same key; no
             # provider is called during the SQL concurrency test.
             from concurrent.futures import ThreadPoolExecutor
@@ -87,11 +110,16 @@ class PostgresTests(unittest.TestCase):
                 with ThreadPoolExecutor(max_workers=4) as pool:
                     outcomes=list(pool.map(lambda _:s.cohort.reserve_draft("test-concurrency"),range(4)))
                 self.assertEqual([x[0] for x in outcomes].count("reserved"),1)
-                self.assertEqual([x[0] for x in outcomes].count("cooldown"),3)
+                self.assertEqual([x[0] for x in outcomes].count("busy"),3)
                 rid=next(x[1] for x in outcomes if x[0]=="reserved")
                 s.cohort.finish_draft(rid)
                 with patch("retention.database.DRAFT_KEY_LIMIT",1):
                     self.assertEqual(s.cohort.reserve_draft("test-concurrency"),("limit",None))
+                    with s.cohort.engine.begin() as conn:
+                        conn.execute(draft_attempts.update().where(draft_attempts.c.id==rid).values(attempted_at=func.now()-text("interval '1 day'"),finished_at=func.now()-text("interval '1 day'")))
+                    unlocked,new_id=s.cohort.reserve_draft("test-concurrency")
+                    self.assertEqual(unlocked,"reserved")
+                    s.cohort.finish_draft(new_id)
                 with s.cohort.engine.connect() as conn:
                     self.assertGreaterEqual(conn.execute(select(func.count()).select_from(draft_attempts)).scalar_one(),3)
             finally:s.cohort.close()

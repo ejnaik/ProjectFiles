@@ -61,34 +61,45 @@ def check_boxes(page, with_plan):
 
 
 def check_automatic(page, url):
-    """Mock only provider output; exercise one-click browser flow with no secrets."""
+    """Exercise auto analysis, real request identity and force-refresh using stubs."""
     from urllib.parse import urlparse
     assert urlparse(url).hostname in ("127.0.0.1", "localhost", "::1")
     base=url.split("/dashboard")[0].rstrip("/")
-    body={"customer_id":"OL-005","model":"full_tabular"}
-    canonical=page.request.post(base+"/retention-plan",data=body).json()
-    score=page.request.post(base+"/score",data=body).json()
     requested=[]
     def mock_analysis(route):
         req=route.request
         assert "x-operator-token" not in req.headers
-        requested.append(req.post_data_json)
+        body=req.post_data_json
+        requested.append(body)
+        canonical=page.request.post(base+"/retention-plan",data=body).json()
+        score=page.request.post(base+"/score",data=body).json()
         route.fulfill(status=200,json={"score":score,"plan":canonical|{"llm_status":"generated",
-            "unverified_llm_draft":"Mocked local browser test draft.","openai_explanation":"Mocked test only.","draft_mode":"OpenAI test stub"}})
+            "unverified_llm_draft":"AI draft for "+body["customer_id"],"openai_explanation":"Model-specific test output.","draft_mode":"OpenAI test stub"}})
+    refreshes=[]
+    def mock_refresh(route):
+        body=route.request.post_data_json
+        refreshes.append(body)
+        canonical=page.request.post(base+"/retention-plan",data={"customer_id":body["customer_id"],"model":body["model"]}).json()
+        route.fulfill(status=200,json=canonical|{"llm_status":"generated","unverified_llm_draft":"Fresh AI draft "+str(len(refreshes)),"openai_explanation":"Regenerated for this exact case.","draft_mode":"OpenAI test stub"})
     page.route("**/analyze",mock_analysis)
+    page.route("**/retention-plan",mock_refresh)
     page.select_option("#caseSelect","OL-005")
-    page.select_option("#modelSelect","full_tabular")
-    page.click("#scoreBtn")
-    page.get_by_text("Mocked local browser test draft.",exact=True).wait_for()
-    assert len(requested)==1 and requested[0]==body
-    assert "Live OpenAI draft generated" in page.locator("#llmAvailability").inner_text()
-    assert page.locator("#operatorToken").count()==0
+    page.get_by_text("AI draft for OL-005",exact=True).wait_for()
+    assert "OL-005" in page.locator("#planIdentity").inner_text()
+    page.select_option("#caseSelect","OL-001")
+    assert not page.get_by_text("AI draft for OL-005",exact=True).count()
+    page.get_by_text("AI draft for OL-001",exact=True).wait_for()
+    assert "OL-001" in page.locator("#planIdentity").inner_text()
+    assert [x["customer_id"] for x in requested]==["OL-005","OL-001"]
+    for i in (1,2):
+        page.click("#planBtn")
+        page.get_by_text("Fresh AI draft "+str(i),exact=True).wait_for()
+    assert len(refreshes)==2 and all(r=={"customer_id":"OL-001","model":"full_tabular","use_openai":True,"force_refresh":True} for r in refreshes)
+    assert page.locator("#operatorToken,#savedDraftPanel,#exampleBtn").count()==0
     check_boxes(page,True)
-    page.select_option("#modelSelect","full_bert")
-    assert not page.locator("#plan").is_visible()
     assert page.evaluate("Object.keys(localStorage).length === 0 && Object.keys(sessionStorage).length === 0")
-    page.unroute("**/analyze",mock_analysis)
-    print("PASS: one-click OpenAI-stub draft, no credentials, case reset and no browser storage",flush=True)
+    page.unroute("**/analyze",mock_analysis);page.unroute("**/retention-plan",mock_refresh)
+    print("PASS: automatic customer switching, case-scoped output, multiple forced generation requests, no secrets or static example",flush=True)
 
 
 def run(url, chromium=None, screenshots=None, automatic_test=False):
@@ -101,9 +112,9 @@ def run(url, chromium=None, screenshots=None, automatic_test=False):
         errors = []
         page.on("pageerror", lambda error: errors.append(str(error)))
         response=page.goto(url, wait_until="domcontentloaded", timeout=90000)
-        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v8'
+        assert response and response.ok and response.headers.get('x-olist-ui-revision')=='retention-v9'
         assert 'no-store' in response.headers.get('cache-control','')
-        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v8'
+        assert page.locator('meta[name="olist-ui-revision"]').get_attribute('content')=='retention-v9'
         page.locator("#caseSelect option").filter(has_text="OL-005").wait_for(state="attached")
         page.select_option("#caseSelect", "OL-005")  # Support/refund case in the reported screenshot.
         verified = 0
@@ -130,10 +141,11 @@ def run(url, chromium=None, screenshots=None, automatic_test=False):
         # Switching a model clears the stale score and plan; it may not offer a
         # retention plan until that newly selected model has actually scored.
         page.select_option("#modelSelect", "pilot_llm")
-        assert page.locator("#plan").inner_text() == ""
-        assert not page.locator("#plan").is_visible()
+        assert page.locator("#planIdentity").count() == 0
         assert page.locator("#planBtn").is_disabled()
         assert page.locator(".shap-row").count() == 0
+        page.locator("#planIdentity").wait_for()
+        assert "Pilot · LLM + XGB" in page.locator("#planIdentity").inner_text()
         # Exercise every customer; long policy text must grow independently of
         # the selected model, and repeating a plan must not accumulate content.
         for case_id in page.locator('#caseSelect option').all_text_contents():
@@ -173,13 +185,7 @@ def run(url, chromium=None, screenshots=None, automatic_test=False):
             page.wait_for_function("!document.querySelector('#historyRows').textContent.includes('No saved simulations') && document.querySelector('#historyRows tr') !== null")
         else:page.wait_for_function("document.querySelector('#storageBadge').textContent.includes('In-memory')")
         assert page.locator("#operatorToken").count()==0
-        # Public example never needs a token or a live API request.
-        page.click("#exampleBtn")
-        assert page.locator("#savedDraft").is_visible()
-        assert "Recorded response" in page.locator("#savedDraft").inner_text()
-        assert page.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth+1")
-        page.click("#exampleBtn")
-        assert not page.locator("#savedDraft").is_visible()
+        assert page.locator("#savedDraftPanel,#exampleBtn").count()==0
         if automatic_test:check_automatic(page,url)
         assert not errors, errors
         browser.close()

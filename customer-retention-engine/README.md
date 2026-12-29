@@ -6,11 +6,11 @@ This replaces the earlier telecom/synthetic complaint experiment with a fresh, e
 
 [Live browser dashboard](https://customer-retention-engine-zxdz.onrender.com) · [FastAPI documentation](https://customer-retention-engine-zxdz.onrender.com/docs) · [Original technical report (PDF)](docs/Olist_Retention_Engine_Technical_Report.pdf) · [Version 3 research & decision report](docs/decision_optimization.md)
 
-## Version 4.2 — PostgreSQL persistence and automatic OpenAI drafting
+## Version 4.3 — PostgreSQL persistence and automatic OpenAI drafting
 
 - PostgreSQL via SQLAlchemy/Psycopg, with separate customer, aggregate feature, model-vector, prediction, SHAP, plan and simulated campaign/action tables. Versioned upserts retain model provenance and counts, while public history exposes aggregate campaign summaries only.
 - Real database queries drive customer exploration, inference and ROI allocation. The demo remains available without a configured database, explicitly non-persistent. Local full cohort data remain private; remote databases seed only the original 12 featured examples.
-- One-click customer analysis runs XGBoost, native TreeSHAP, LangChain + FAISS retrieval and a structured OpenAI draft automatically (default GPT-4o mini). The existing server-side API key and PostgreSQL are sufficient; visitors never paste a token or key. A persistent cache and fixed global quotas bound API spending; canonical plans remain authoritative and available if the LLM is unavailable.
+- One-click customer analysis runs XGBoost, native TreeSHAP, LangChain + FAISS retrieval and a structured OpenAI draft automatically (default GPT-4o mini). Changing the customer/model immediately clears the previous result and automatically runs the selected analysis. Each plan identifies its case/model; explicit **Regenerate AI draft** requests a fresh provider response instead of a cached one. The existing server-side API key and PostgreSQL are sufficient; visitors never paste a token or key. A case/model-specific persistent cache, a daily per-input allowance and fixed global quotas bound API spending; canonical plans remain authoritative and available if the LLM is unavailable.
 - [PostgreSQL and OpenAI technical/deployment guide](docs/postgresql_openai.md) · [SQL query samples](sql/analytics.sql) · [Local Docker PostgreSQL](docker-compose.yml)
 
 ## Version 3 — stronger evidence and decision science

@@ -15,7 +15,7 @@ async def lifespan(app):
     finally:
         s.cohort.close();get_service.cache_clear()
 
-app=FastAPI(title="Olist Retention Intelligence",version="4.2.0",lifespan=lifespan,
+app=FastAPI(title="Olist Retention Intelligence",version="4.3.0",lifespan=lifespan,
     description="Historical order-inactivity modeling, measured text ablations, native TreeSHAP and policy-grounded advisory plans.")
 class ScoreRequest(BaseModel):
     customer_id:str=Field(pattern=r"^OL-[0-9]{3,4}$")
@@ -23,6 +23,7 @@ class ScoreRequest(BaseModel):
 
 class PlanRequest(ScoreRequest):
     use_openai:bool=False
+    force_refresh:bool=False  # explicit new provider call, still subject to quotas
 
 @app.get("/dashboard",include_in_schema=False)
 @app.get("/",include_in_schema=False)
@@ -32,14 +33,14 @@ def root():
     # /dashboard also provides an independent entry URL for old cached tabs.
     return FileResponse(ROOT/"web"/"index.html",media_type="text/html",headers={
         "Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",
-        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"retention-v8"})
+        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"retention-v9"})
 @app.get("/health")
 def health():
     s=get_service()
     try:
         if not s.cohort.health():raise RuntimeError("Database health check failed")
     except Exception:raise HTTPException(503,"Retention storage unavailable")
-    return {"status":"ok","dataset":"Olist","version":"4.2.0","models":list(s.bundles),"cases":s.cohort.count,
+    return {"status":"ok","dataset":"Olist","version":"4.3.0","models":list(s.bundles),"cases":s.cohort.count,
             "featured_cases":len(s.cases),"cohort_scope":s.cohort.scope,"database_backend":s.cohort.backend,
             "persistent":s.cohort.persistent,"openai_configured":s.openai_configured()}
 @app.get("/metrics")
@@ -58,7 +59,7 @@ def score(req:ScoreRequest):
     except ValueError as e:raise HTTPException(400,str(e))
 @app.post("/retention-plan")
 def plan(req:PlanRequest):
-    try:return get_service().plan(req.customer_id,req.model,use_openai=req.use_openai)
+    try:return get_service().plan(req.customer_id,req.model,use_openai=req.use_openai,force_refresh=req.force_refresh)
     except KeyError:raise HTTPException(404,"Unknown historical case")
     except ValueError as e:raise HTTPException(400,str(e))
 
