@@ -1,7 +1,7 @@
 """Download the exact text-encoder and optional GGUF used for the experiment.
 Model weights remain local and are NOT redistributed with the app.
 """
-import argparse,hashlib
+import argparse,hashlib,tempfile
 from pathlib import Path
 import requests
 FILES=[
@@ -13,10 +13,17 @@ def main(dest):
     for name,url,digest in FILES:
         p=Path(dest)/name;p.parent.mkdir(parents=True,exist_ok=True)
         if not p.exists():
-            with requests.get(url,stream=True,timeout=180) as r:
-                r.raise_for_status()
-                with p.open("wb") as f:
-                    for block in r.iter_content(1024*1024):f.write(block)
+            # A stopped download must not masquerade as an existing model.
+            with tempfile.NamedTemporaryFile(dir=p.parent,suffix=".part",delete=False) as f:part=Path(f.name)
+            try:
+                with requests.get(url,stream=True,timeout=180) as r:
+                    r.raise_for_status()
+                    with part.open("wb") as f:
+                        for block in r.iter_content(1024*1024):f.write(block)
+                with part.open("rb") as f:h=hashlib.file_digest(f,"sha256").hexdigest()
+                if h!=digest:raise ValueError(f"Downloaded model failed checksum verification: {p}")
+                part.replace(p)
+            finally:part.unlink(missing_ok=True)
         with p.open("rb") as f:h=hashlib.file_digest(f,"sha256").hexdigest()
         if h!=digest:raise ValueError(f"Checksum mismatch: {p}")
         print(f"Verified {p}")

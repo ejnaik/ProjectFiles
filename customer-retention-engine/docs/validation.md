@@ -9,4 +9,4 @@
 - API, score, plan, unknown cases, validation, no original customer IDs/text, no-contact guard, metric arithmetic and model artifact tests.
 - Render deployment uses the existing free service from the repository's main branch; public service is read-only advisory and never executes actions.
 
-Local run: 15 tests passed, including a fixture proving that a future review, delivery and order are excluded from predictors.
+Local run: 17 tests, including a fixture proving that a future review, delivery and order are excluded from predictors. Regression fixtures also verify that interrupted downloads leave no partially published archive/model and that failed, corrupt or incomplete LLM cache entries are safely retried while existing valid outputs are reused.

@@ -116,7 +116,7 @@ python -m retention.package_demo --snapshots artifacts/local/snapshots.parquet -
 python -m unittest discover -s tests -v
 ```
 
-The model weights and Olist archive are not shipped. On some systems Kaggle may require a free authenticated download; use the [official data page](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), extract the same v2 CSV files to data/raw, and verify hashes in `metrics.json`. Embedding inference was approximately 151 s and final 685-review Qwen inference 116 s on the measured local CPU; actual runtimes vary. The package command includes the fixed qualitative audit; those labels are not training inputs. Because model generation and CPU libraries vary, exact outputs are not guaranteed on another platform.
+The model weights and Olist archive are not shipped. On some systems Kaggle may require a free authenticated download; use the [official data page](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce), extract the same v2 CSV files to data/raw, and verify hashes in `metrics.json`. New downloads are checksum-verified before publication at the final path, so interrupted transfers can be retried. If the LLM extraction command fails, rerun it with the same snapshot and output path: valid cached rows are retained and unsuccessful rows retried. Embedding inference was approximately 151 s and final 685-review Qwen inference 116 s on the measured local CPU; actual runtimes vary. The package command includes the fixed qualitative audit; those labels are not training inputs. Because model generation and CPU libraries vary, exact outputs are not guaranteed on another platform.
 
 ## Dataset license and attribution
 

@@ -4,14 +4,14 @@ Local LLM: Qwen2.5-0.5B-Instruct via llama.cpp; one strictly validated categoric
 issue code per review. No rule/regex fallback is presented as an LLM output.
 """
 from pathlib import Path
-import argparse, json, time
+import argparse, json, tempfile, time
 import numpy as np
 import pandas as pd
 from pydantic import BaseModel, Field
 
 CODES=["positive","delivery","quality","wrong_or_missing_item","service_or_refund","other_negative","neutral_or_mixed","unclear"]
 class ReviewFeature(BaseModel):
-    issue_code: int = Field(ge=0,le=7)
+    issue_code: int = Field(ge=0,le=7,strict=True)
     @property
     def issue(self): return CODES[self.issue_code]
 
@@ -76,12 +76,25 @@ def llm(input_path,output,url="http://127.0.0.1:8090",workers=12):
     import requests
     from concurrent.futures import ThreadPoolExecutor, as_completed
     s=pd.read_parquet(input_path);pilot=pilot_indices(s)
-    output=Path(output); existing={}
+    output=Path(output); output.parent.mkdir(parents=True,exist_ok=True)
+    expected=set(int(i) for i in pilot.row); existing={}
     if output.exists():
         for line in output.read_text().splitlines():
             try:
-                x=json.loads(line);existing[int(x["row"])]=x
-            except (ValueError,KeyError): pass
+                x=json.loads(line);row=int(x["row"])
+                # Only schema-valid successful generations are reusable. A failed
+                # or truncated record must be retried, not silently cached.
+                if row in expected and x.get("status")=="ok":
+                    value=ReviewFeature(issue_code=x["issue_code"])
+                    existing[row]={"row":row,"issue_code":value.issue_code,"status":"ok"}
+            except (ValueError,KeyError,TypeError,AttributeError): pass
+        # Normalize the cache atomically: remove corrupt lines, stale rows,
+        # duplicates and failures before appending new attempts. Trainer can
+        # then consume the JSONL even after an earlier interrupted execution.
+        with tempfile.NamedTemporaryFile(mode="w",dir=output.parent,delete=False) as f:
+            temp=Path(f.name)
+            for row in sorted(existing):f.write(json.dumps(existing[row])+"\n")
+        temp.replace(output)
     def one(row):
         body={"prompt":prompt_text(s.iloc[row].review_text),"n_predict":12,"temperature":0,
               "grammar":GRAMMAR,"cache_prompt":True,"stop":["\n"]}
@@ -96,10 +109,14 @@ def llm(input_path,output,url="http://127.0.0.1:8090",workers=12):
     start=time.monotonic(); todo=[int(i) for i in pilot.row if int(i) not in existing]
     with output.open("a") as f,ThreadPoolExecutor(max_workers=workers) as pool:
         jobs=[pool.submit(one,i) for i in todo]
+        successful=len(existing)
         for k,j in enumerate(as_completed(jobs),1):
             v=j.result();f.write(json.dumps(v)+"\n");f.flush()
+            successful+=int(v["status"]=="ok")
             if k%50==0 or k==len(todo): print(f"LLM {k}/{len(todo)} elapsed {time.monotonic()-start:.1f}s",flush=True)
-    print("Pilot inference complete",len(pilot),flush=True)
+    if successful!=len(expected):
+        raise RuntimeError(f"{len(expected)-successful} review extractions failed. Rerun the command with the same cache to retry only unsuccessful rows.")
+    print("Pilot inference complete",successful,flush=True)
 
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("mode",choices=["bert","llm"]);p.add_argument("--snapshots",required=True)
