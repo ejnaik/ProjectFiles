@@ -19,6 +19,7 @@ class OpenAITests(unittest.TestCase):
         with patch.dict(os.environ,{"OPENAI_API_KEY":"","RETENTION_OPERATOR_TOKEN":""}):
             with TestClient(app) as c:
                 self.assertFalse(c.get("/health").json()["openai_configured"])
+                self.assertEqual(c.post("/operator/verify").status_code,503)
                 p=c.post("/retention-plan",json={"customer_id":"OL-005","model":"full_bert"})
                 self.assertEqual(p.status_code,200);self.assertFalse(p.json()["contact_authorized"])
                 self.assertEqual(c.post("/retention-plan",json={"customer_id":"OL-005","use_openai":True}).status_code,503)
@@ -35,6 +36,13 @@ class OpenAITests(unittest.TestCase):
             with TestClient(app) as c:
                 self.assertTrue(c.get("/health").json()["openai_configured"])
                 body={"customer_id":"OL-005","model":"full_bert","use_openai":True}
+                self.assertEqual(c.post("/operator/verify").status_code,401)
+                self.assertEqual(c.post("/operator/verify",headers={"X-Operator-Token":"incorrect"}).status_code,401)
+                verified=c.post("/operator/verify",headers={"X-Operator-Token":"x"*32})
+                self.assertEqual(verified.status_code,200)
+                self.assertEqual(verified.json(),{"authorized":True})
+                self.assertEqual(verified.headers["cache-control"],"no-store")
+                self.assertEqual(len(_calls),0,"Unlocking must not consume the paid call quota")
                 self.assertEqual(c.post("/retention-plan",json=body).status_code,401)
                 mock.assert_not_called()
                 p=c.post("/retention-plan",json=body,headers={"X-Operator-Token":"x"*32})

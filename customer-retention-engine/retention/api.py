@@ -4,7 +4,7 @@ import json,os,secrets,time,threading
 from collections import deque
 from fastapi import FastAPI,HTTPException,Query,Header
 from typing import Literal
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse,JSONResponse
 from pydantic import BaseModel,Field
 from .service import ROOT,get_service
 from .campaign import optimize
@@ -16,7 +16,7 @@ async def lifespan(app):
     finally:
         s.cohort.close();get_service.cache_clear()
 
-app=FastAPI(title="Olist Retention Intelligence",version="4.0.0",lifespan=lifespan,
+app=FastAPI(title="Olist Retention Intelligence",version="4.1.0",lifespan=lifespan,
     description="Historical order-inactivity modeling, measured text ablations, native TreeSHAP and policy-grounded advisory plans.")
 class ScoreRequest(BaseModel):
     customer_id:str=Field(pattern=r"^OL-[0-9]{3,4}$")
@@ -33,14 +33,14 @@ def root():
     # /dashboard also provides an independent entry URL for old cached tabs.
     return FileResponse(ROOT/"web"/"index.html",media_type="text/html",headers={
         "Cache-Control":"no-store, no-cache, must-revalidate, max-age=0",
-        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"retention-v6"})
+        "Pragma":"no-cache","Expires":"0","X-Olist-UI-Revision":"retention-v7"})
 @app.get("/health")
 def health():
     s=get_service()
     try:
         if not s.cohort.health():raise RuntimeError("Database health check failed")
     except Exception:raise HTTPException(503,"Retention storage unavailable")
-    return {"status":"ok","dataset":"Olist","version":"4.0.0","models":list(s.bundles),"cases":s.cohort.count,
+    return {"status":"ok","dataset":"Olist","version":"4.1.0","models":list(s.bundles),"cases":s.cohort.count,
             "featured_cases":len(s.cases),"cohort_scope":s.cohort.scope,"database_backend":s.cohort.backend,
             "persistent":s.cohort.persistent,"openai_configured":openai_configured()}
 @app.get("/metrics")
@@ -63,11 +63,25 @@ _calls=deque();_call_lock=threading.Lock()
 def openai_configured():
     return bool(os.getenv("OPENAI_API_KEY") and len(os.getenv("RETENTION_OPERATOR_TOKEN",""))>=32)
 
-def authorize_openai(token):
-    if not openai_configured():raise HTTPException(503,"Live OpenAI draft is not configured; use the canonical plan")
+def verify_operator(token):
+    """Check the separate high-entropy operator credential without invoking the LLM.
+
+    Compare encoded bytes so non-ASCII input is safely rejected rather than raising
+    a TypeError. The token is never returned, logged, or saved in the database.
+    """
+    if not openai_configured():raise HTTPException(503,"Live OpenAI draft is not configured; use the free policy plan")
     expected=os.environ["RETENTION_OPERATOR_TOKEN"]
-    if not token or len(token)>256 or not secrets.compare_digest(token,expected):
-        raise HTTPException(401,"Operator token required for paid OpenAI calls")
+    if not token or len(token)>256 or not secrets.compare_digest(token.encode("utf-8"),expected.encode("utf-8")):
+        raise HTTPException(401,"Invalid or missing operator token. Copy RETENTION_OPERATOR_TOKEN from Render; do not enter the OpenAI API key.")
+
+@app.post("/operator/verify",summary="Validate operator access without a paid API call")
+def validate_operator(x_operator_token:str|None=Header(default=None)):
+    verify_operator(x_operator_token)
+    return JSONResponse({"authorized":True},headers={"Cache-Control":"no-store"})
+
+
+def authorize_openai(token):
+    verify_operator(token)
     now=time.monotonic()
     with _call_lock:
         while _calls and _calls[0]<=now-3600:_calls.popleft()

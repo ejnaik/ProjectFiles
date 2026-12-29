@@ -10,7 +10,7 @@ This replaces the earlier telecom/synthetic complaint experiment with a fresh, e
 
 - PostgreSQL via SQLAlchemy/Psycopg, with separate customer, aggregate feature, model-vector, prediction, SHAP, plan and simulated campaign/action tables. Versioned upserts retain model provenance and counts, while public history exposes aggregate campaign summaries only.
 - Real database queries drive customer exploration, inference and ROI allocation. The demo remains available without a configured database, explicitly non-persistent. Local full cohort data remain private; remote databases seed only the original 12 featured examples.
-- Optional OpenAI structured analyst draft uses retrieved policy and coarse evidence through LangChain (default GPT-4o mini), behind a separate operator token and request limit. The canonical plan remains authoritative and no live provider call runs by default.
+- Optional OpenAI structured analyst draft uses retrieved policy and coarse evidence through LangChain (default GPT-4o mini), behind a separate operator token and request limit. The canonical plan remains authoritative and no live provider call runs by default. Public visitors can view a clearly labeled recorded OpenAI example at no cost; owners unlock live drafting once per page with the Render operator token (not the API key).
 - [PostgreSQL and OpenAI technical/deployment guide](docs/postgresql_openai.md) · [SQL query samples](sql/analytics.sql) · [Local Docker PostgreSQL](docker-compose.yml)
 
 ## Version 3 — stronger evidence and decision science
